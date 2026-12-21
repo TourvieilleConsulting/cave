@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cave</title>
+<script>
+// ===== The ONLY line to change when the guest pages move =====
+var TARGET = "https://claude.ai/artifact/XzuQw8NAga32TK4p2Wma2f#";
+// =============================================================
+// Tag QR = https://<account>.github.io/cave/?0005  (or #0005)
+var id = (location.search.slice(1) || location.hash.slice(1)).replace(/[^0-9]/g, "").slice(0, 6);
+location.replace(TARGET + id);
+</script>
+</head>
+<body style="font-family:Arial,sans-serif;text-align:center;padding-top:3em">
+<p>Ouverture de la fiche…</p>
+<p><a id="l" href="#">Toucher ici si rien ne se passe</a></p>
+<script>document.getElementById("l").href = TARGET + id;</script>
+</body>
+</html>
