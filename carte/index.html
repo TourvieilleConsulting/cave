@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La cave sur la carte</title>
+<style>
+:root{--ink:#1b1d21;--mute:#5d6168;--line:#e2ddd4;--bg:#fbf9f5;--acc:#2E5AAC;--sea:#dde7ec}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;overflow:hidden}
+header{padding:10px 14px 8px;background:#fff;border-bottom:1px solid var(--line);z-index:5}
+h1{margin:0;font-size:20px;color:var(--acc)}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 8px}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.row::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.chip .dot{width:11px;height:11px;border-radius:50%}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#map{position:relative;flex:1;overflow:hidden;touch-action:none;background:var(--sea);cursor:grab}
+#map.drag{cursor:grabbing}
+#svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels,#pins{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
+.lab.city{font-weight:400;font-size:12px;color:var(--mute);transform:translate(6px,-50%)}
+.lab.city::before{content:"";position:absolute;left:-9px;top:50%;width:6px;height:6px;margin-top:-3px;border:1.5px solid var(--mute);border-radius:50%;background:#fff}
+.lab.app{font-size:12px;color:#33363b}
+.pin{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.pin svg{position:static;width:12px;height:12px;fill:#fff}
+.pin.sel{width:34px;height:34px;margin:-17px 0 0 -17px;border-width:3px;z-index:3}
+.clu{position:absolute;transform:translate(-50%,-50%);border-radius:999px;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:auto;cursor:pointer;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;padding:5px 11px;white-space:nowrap;font-family:inherit}
+.clu b{font-size:15px}
+.clu.sm{padding:0;width:34px;height:34px;justify-content:center;font-size:14px}
+.zb{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;z-index:4}
+.zb button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font:700 22px Arial;color:var(--ink);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+#hint{position:absolute;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));background:rgba(255,255,255,.92);border-radius:10px;padding:7px 10px;font-size:13px;color:var(--mute);max-width:60%;z-index:4}
+#card{position:absolute;z-index:6;background:#fff;box-shadow:0 -4px 24px rgba(0,0,0,.18);overflow:auto;-webkit-overflow-scrolling:touch}
+@media (min-width:760px){#card{top:12px;right:12px;bottom:12px;width:390px;border-radius:16px}}
+@media (max-width:759px){#card{left:0;right:0;bottom:0;max-height:72%;border-radius:18px 18px 0 0}}
+#card[hidden]{display:none}
+.ch{padding:18px 18px 16px;color:#fff;position:relative}
+.ch.dk{color:#1b1d21}
+.x{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.25);color:#fff;font:700 20px Arial;cursor:pointer}
+.reg{font-size:13px;font-weight:600;opacity:.92}
+.vint{font:700 46px/1 Arial;margin:6px 0 4px}
+.ch h2{margin:0;font-size:21px;line-height:1.2;padding-right:30px}
+.app{font-size:14px;opacity:.92;margin-top:3px}
+.cb{padding:14px 18px 22px}
+.st{display:flex;gap:12px;align-items:center;padding:11px 13px;border:2px solid var(--ink);border-radius:12px;margin-bottom:14px}
+.st.ask{background:var(--ink);color:#fff}.st svg{width:34px;height:34px;flex:none}
+.st b{display:block;font-size:17px;line-height:1.2}.st span{font-size:13px}
+dl{margin:0;display:grid;grid-template-columns:7.2em 1fr;gap:7px 12px;font-size:15px}
+dt{color:var(--mute);font-size:14px}dd{margin:0}
+h3{font-size:16px;margin:18px 0 8px}
+.note{margin-top:14px;padding:11px 13px;background:#f4f2ee;border-radius:10px;font-size:14px}
+.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;min-height:48px;margin-top:16px;border-radius:12px;color:#fff}
+.small{font-size:12px;color:var(--mute);margin-top:12px}
+.li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.li .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.li small{display:block;color:var(--mute)}
+#err{position:absolute;inset:auto 12px 80px 12px;background:#fff;border:2px solid #b33;border-radius:12px;padding:12px;z-index:7;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>La cave sur la carte</h1>
+  <div class="sub" id="sub">Chargement des vins…</div>
+  <div class="row" id="zones"></div>
+  <div class="row" id="filters"></div>
+</header>
+<div id="map">
+  <svg id="svg" aria-label="Carte des vignobles"><rect id="sea" x="-1e5" y="-1e5" width="2e5" height="2e5" fill="#dde7ec"/><g id="world"></g></svg>
+  <div id="labels"></div>
+  <div id="pins"></div>
+  <div class="zb"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zhome" aria-label="Toute la carte">⌂</button></div>
+  <div id="hint">Touchez une région pour zoomer, puis un vin pour le découvrir.</div>
+</div>
+<aside id="card" hidden></aside>
+<script src="geo.js"></script>
+<script src="locate.js"></script>
+<script>
+(function () {
+'use strict';
+var FEED = 'https://script.google.com/macros/s/AKfycby9JpwuCmz_h6d__eS4Su4_tnIpqTdP1cMlRYYpQgt1BQXYuH2VJbQ3clA27YS61Al_tg/exec?api=wines&callback=CAVE_CB';
+var BOTTLE = 'https://tourvieilleconsulting.github.io/cave/?';
+/* Colour rule (same as tags and rack): own colour for the big regions, blue for the rest of France,
+   green for Italy, violet for every other country. */
+var COL = { 'Bordeaux': '#8c2341', 'Bourgogne': '#d0607a', 'Rhône': '#d9822b', 'Languedoc': '#c9a227', 'Sud-Ouest': '#2a8f7f' };
+var BLUE = '#2E5AAC', ITA = '#6aa84f', ETR = '#7a5aa8', DARK = { '#c9a227': 1 };
+var WINE_COUNTRIES = { ES: 1, PT: 1, DE: 1, AT: 1, CH: 1, HU: 1, SI: 1, HR: 1, GR: 1, RO: 1, BG: 1, LU: 1, CZ: 1, SK: 1, RS: 1, MD: 1, GE: 1, CY: 1, MT: 1, MK: 1, ME: 1, BA: 1, AL: 1, GB: 0 };
+function colourOf(w) {
+  if (w.c && w.c !== 'France') return w.c === 'Italie' ? ITA : ETR;
+  return COL[w.r] || BLUE;
+}
+function clusterOf(w) { // map bubbles: big regions, each small French region, each country
+  if (w.c && w.c !== 'France') return w.c;
+  return w.r === 'Cognac (Charentes)' ? 'Charentes' : w.r;
+}
+function groupOf(w) {
+  if (w.c && w.c !== 'France') return w.c === 'Italie' ? 'Italie' : w.c;
+  return COL[w.r] ? w.r : 'Autres régions de France';
+}
+function mix(h, t) { var c = [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); });
+  return '#' + c.map(function (v) { return ('0' + Math.round(v + (255 - v) * t).toString(16)).slice(-2); }).join(''); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+/* ---------- map drawing ---------- */
+var world = document.getElementById('world'), mapEl = document.getElementById('map');
+var gC = el('g', {}, world), gR = el('g', {}, world), gD = el('g', {}, world);
+GEO.countries.forEach(function (c) {
+  var fill = c.iso === 'FR' ? '#efeae1' : c.iso === 'IT' ? mix(ITA, .78) : WINE_COUNTRIES[c.iso] ? mix(ETR, .84) : '#f5f2ec';
+  el('path', { d: c.d, fill: fill, stroke: '#bdb5a8', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }, gC);
+});
+var REGCOL = function (n) { return COL[n] || BLUE; };
+GEO.regions.forEach(function (r) {
+  var p = el('path', { d: r.d, fill: REGCOL(r.n), 'fill-opacity': .82, stroke: '#fff', 'stroke-width': .6, 'vector-effect': 'non-scaling-stroke' }, gR);
+  p.style.cursor = 'pointer';
+  p.addEventListener('click', function (ev) { if (!moved) { zoomTo(r.b, 0.18); } });
+});
+GEO.detail.forEach(function (d) {
+  d.el = el('path', { d: d.d, fill: 'rgba(255,255,255,.14)', stroke: '#fff', 'stroke-width': 1.4, 'vector-effect': 'non-scaling-stroke' }, gD);
+});
+
+/* ---------- view (pan / zoom) ---------- */
+var V = { s: 1, tx: 0, ty: 0 };
+var HOME = [-1300, -3300, 1500, -1500]; // km box: Portugal..Hungary
+var FRANCE = [3200, -3120, 4320, -2030];
+function size() { return { w: mapEl.clientWidth, h: mapEl.clientHeight }; }
+function boxFor(b, pad) {
+  var z = size(), bw = b[2] - b[0], bh = b[3] - b[1];
+  pad = pad == null ? .08 : pad;
+  var right = cardOpen() && z.w >= 760 ? 404 : 0, bottom = cardOpen() && z.w < 760 ? z.h * .55 : 0;
+  var W = (z.w - right) * (1 - 2 * pad), H = (z.h - bottom) * (1 - 2 * pad);
+  var s = Math.min(W / Math.max(bw, 1), H / Math.max(bh, 1));
+  s = Math.max(Math.min(s, 60), 0.05);
+  return { s: s, tx: (z.w - right) / 2 - (b[0] + bw / 2) * s, ty: (z.h - bottom) / 2 - (b[1] + bh / 2) * s };
+}
+var anim = null;
+function setView(t, animate) {
+  if (anim) cancelAnimationFrame(anim);
+  if (!animate) { V = t; render(); return; }
+  var a = { s: V.s, tx: V.tx, ty: V.ty }, t0 = performance.now(), D = 450;
+  // interpolate in world-centre space for a smooth zoom
+  var z = size(), ca = [(z.w / 2 - a.tx) / a.s, (z.h / 2 - a.ty) / a.s], cb = [(z.w / 2 - t.tx) / t.s, (z.h / 2 - t.ty) / t.s];
+  (function step(now) {
+    var k = Math.min(1, (now - t0) / D); k = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    var s = Math.exp(Math.log(a.s) + (Math.log(t.s) - Math.log(a.s)) * k);
+    var cx = ca[0] + (cb[0] - ca[0]) * k, cy = ca[1] + (cb[1] - ca[1]) * k;
+    V = { s: s, tx: z.w / 2 - cx * s, ty: z.h / 2 - cy * s }; render();
+    if (k < 1) anim = requestAnimationFrame(step);
+  })(t0);
+}
+function zoomTo(b, pad) { setView(boxFor(b, pad), true); }
+function zoomBy(f, cx, cy) {
+  var z = size(); cx = cx == null ? z.w / 2 : cx; cy = cy == null ? z.h / 2 : cy;
+  var s = Math.max(0.05, Math.min(80, V.s * f)); f = s / V.s;
+  setView({ s: s, tx: cx - (cx - V.tx) * f, ty: cy - (cy - V.ty) * f }, false);
+}
+document.getElementById('zin').onclick = function () { var z = size(), t = { s: V.s * 2, tx: z.w / 2 - (z.w / 2 - V.tx) * 2, ty: z.h / 2 - (z.h / 2 - V.ty) * 2 }; setView(t, true); };
+document.getElementById('zout').onclick = function () { var z = size(), t = { s: V.s / 2, tx: z.w / 2 - (z.w / 2 - V.tx) / 2, ty: z.h / 2 - (z.h / 2 - V.ty) / 2 }; setView(t, true); };
+document.getElementById('zhome').onclick = function () { zoomTo(FRANCE, .04); };
+
+var pts = {}, moved = false, pinchD = 0, last = null;
+mapEl.addEventListener('pointerdown', function (e) {
+  var h = document.getElementById('hint'); if (h) setTimeout(function () { h.remove(); }, 2500);
+  if (e.target.closest('.pin,.clu,.zb')) return;
+  mapEl.setPointerCapture(e.pointerId); pts[e.pointerId] = [e.clientX, e.clientY]; moved = false;
+  var ids = Object.keys(pts); if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  last = [e.clientX, e.clientY];
+});
+mapEl.addEventListener('pointermove', function (e) {
+  if (!pts[e.pointerId]) return;
+  var ids = Object.keys(pts), r = mapEl.getBoundingClientRect();
+  if (ids.length === 1) {
+    var dx = e.clientX - last[0], dy = e.clientY - last[1];
+    if (Math.abs(dx) + Math.abs(dy) > 2) { moved = true; mapEl.classList.add('drag'); }
+    V.tx += dx; V.ty += dy; last = [e.clientX, e.clientY]; render();
+  } else if (ids.length === 2) {
+    pts[e.pointerId] = [e.clientX, e.clientY];
+    var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinchD) zoomBy(d / pinchD, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
+    pinchD = d; moved = true;
+  }
+  pts[e.pointerId] = [e.clientX, e.clientY];
+});
+function up(e) { delete pts[e.pointerId]; pinchD = 0; mapEl.classList.remove('drag'); var ids = Object.keys(pts); if (ids.length) last = pts[ids[0]]; setTimeout(function () { moved = false; }, 0); }
+mapEl.addEventListener('pointerup', up); mapEl.addEventListener('pointercancel', up);
+mapEl.addEventListener('wheel', function (e) { e.preventDefault(); var r = mapEl.getBoundingClientRect(); zoomBy(Math.exp(-e.deltaY * .0022), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+window.addEventListener('resize', function () { render(); });
+
+/* ---------- data ---------- */
+var WINES = [], OFF = [], FILTER = 'all', SEL = null;
+var locate = CaveLocate.make(GEO);
+var FILTERS = [['all', 'Tous les vins'], ['day', 'Pour tous les jours'], ['occ', 'Pour une occasion'], ['old', 'À boire en premier']];
+function pass(w) {
+  if (FILTER === 'day') return /^quotidien/i.test(w.cat || '') && w.st !== 'ask';
+  if (FILTER === 'occ') return /^occasion/i.test(w.cat || '') && w.st !== 'ask';
+  if (FILTER === 'old') return w.st === 'old';
+  return true;
+}
+window.CAVE_CB = function (data) {
+  clearTimeout(window.__caveTimer);
+  WINES = []; OFF = [];
+  (data.wines || []).forEach(function (w) {
+    var L = locate(w); w.colour = colourOf(w); w.group = groupOf(w); w.clu = clusterOf(w);
+    if (L) { w.xy = L.xy; w.how = L.how; WINES.push(w); } else OFF.push(w);
+  });
+  var n = WINES.length + OFF.length, b = 0;
+  WINES.concat(OFF).forEach(function (w) { b += w.ids.length; });
+  document.getElementById('sub').textContent = n + ' vins, ' + b + ' bouteilles en cave en ce moment.';
+  buildChips(); spread(); render();
+  var q = location.hash.match(/vin=(\d+)/); if (q) { var w = find(q[1]); if (w) select(w, true); }
+};
+function find(line) { return WINES.concat(OFF).filter(function (w) { return w.l === line; })[0]; }
+
+/* wines sharing a spot get arranged in a small ring (screen pixels) */
+function spread() {
+  var by = {};
+  WINES.forEach(function (w) { var k = w.xy[0].toFixed(1) + ',' + w.xy[1].toFixed(1); (by[k] = by[k] || []).push(w); });
+  for (var k in by) {
+    var g = by[k], n = g.length;
+    g.forEach(function (w, i) {
+      if (n === 1) { w.off = [0, 0]; return; }
+      var ring = i < 7 ? 0 : 1, m = ring ? n - 7 : Math.min(n, 7), j = ring ? i - 7 : i;
+      var rad = (ring ? 46 : 22) + (n > 4 && !ring ? 4 : 0), a = -Math.PI / 2 + 2 * Math.PI * j / m;
+      w.off = [Math.cos(a) * rad, Math.sin(a) * rad];
+    });
+  }
+}
+
+function buildChips() {
+  var zones = document.getElementById('zones'); zones.innerHTML = '';
+  var groups = {};
+  WINES.forEach(function (w) { (groups[w.group] = groups[w.group] || { c: w.colour, w: [] }).w.push(w); });
+  var order = ['Bordeaux', 'Bourgogne', 'Rhône', 'Languedoc', 'Sud-Ouest', 'Autres régions de France', 'Italie'];
+  var keys = Object.keys(groups).sort(function (a, b) { var ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
+  chip(zones, 'France', null, function () { zoomTo(FRANCE, .04); });
+  keys.forEach(function (k) { chip(zones, k === 'Rhône' ? 'Vallée du Rhône' : k, groups[k].c, function () { zoomTo(bbox(groups[k].w), .14); }); });
+  if (OFF.length) chip(zones, 'Ailleurs dans le monde', ETR, function () { showList(OFF, 'Ailleurs dans le monde'); });
+  chip(zones, 'Liste des vins', null, function () { showList(WINES.concat(OFF).filter(pass), 'Tous les vins'); });
+  var f = document.getElementById('filters'); f.innerHTML = '';
+  FILTERS.forEach(function (x) {
+    var c = chip(f, x[1], null, function () { FILTER = x[0]; [].forEach.call(f.children, function (n) { n.classList.remove('on'); }); c.classList.add('on'); render(); });
+    if (x[0] === FILTER) c.classList.add('on');
+  });
+}
+function chip(parent, text, colour, fn) {
+  var b = document.createElement('button'); b.className = 'chip';
+  b.innerHTML = (colour ? '<span class="dot" style="background:' + colour + '"></span>' : '') + esc(text);
+  b.onclick = fn; parent.appendChild(b); return b;
+}
+function bbox(ws) {
+  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  ws.forEach(function (w) { x0 = Math.min(x0, w.xy[0]); y0 = Math.min(y0, w.xy[1]); x1 = Math.max(x1, w.xy[0]); y1 = Math.max(y1, w.xy[1]); });
+  var m = Math.max(12, (x1 - x0) * .1, (y1 - y0) * .1);
+  return [x0 - m, y0 - m, x1 + m, y1 + m];
+}
+
+/* ---------- render ---------- */
+var labelsEl = document.getElementById('labels'), pinsEl = document.getElementById('pins');
+var LOCK = '<svg viewBox="0 0 100 100"><path d="M28 44V30a22 22 0 0 1 44 0v14h-9V30a13 13 0 0 0-26 0v14z"/><rect x="16" y="42" width="68" height="54" rx="8"/></svg>';
+function scr(xy) { return [xy[0] * V.s + V.tx, xy[1] * V.s + V.ty]; }
+function render() {
+  world.setAttribute('transform', 'matrix(' + V.s + ' 0 0 ' + V.s + ' ' + V.tx + ' ' + V.ty + ')');
+  var z = size(), s = V.s;
+  gD.style.display = s > 1.4 ? '' : 'none';
+  // labels
+  var html = '';
+  function inView(p) { return p[0] > -80 && p[1] > -40 && p[0] < z.w + 80 && p[1] < z.h + 40; }
+  var hasClu = {};
+  if (s < 0.9) WINES.filter(pass).forEach(function (w) { hasClu[w.clu] = 1; });
+  if (s < 1.6) GEO.regions.forEach(function (r) {
+    var p = scr(r.c); if (!inView(p) || hasClu[r.n]) return;
+    html += '<div class="lab" style="left:' + p[0] + 'px;top:' + (p[1] - 18) + 'px;color:' + mix(REGCOL(r.n), -.0) + ';font-size:' + (COL[r.n] ? 15 : 13) + 'px">' + esc(r.n === 'Rhône' ? 'Vallée du Rhône' : r.n) + '</div>';
+  });
+  if (s > 1.4) GEO.detail.forEach(function (d) {
+    var p = scr(d.c); if (!inView(p)) return;
+    var pxArea = d.a * s * s; if (pxArea < 1800) return;
+    html += '<div class="lab app" style="left:' + p[0] + 'px;top:' + p[1] + 'px">' + esc(d.n) + '</div>';
+  });
+  if (s > 0.55) GEO.cities.forEach(function (c) {
+    var p = scr([c[1], c[2]]); if (!inView(p)) return;
+    if (s < 1.2 && ['Paris', 'Lyon', 'Bordeaux', 'Marseille', 'Toulouse', 'Florence', 'Turin', 'Lisbonne', 'Budapest', 'Genève'].indexOf(c[0]) < 0) return;
+    html += '<div class="lab city" style="left:' + p[0] + 'px;top:' + p[1] + 'px">' + esc(c[0]) + '</div>';
+  });
+  labelsEl.innerHTML = html;
+  // pins or clusters
+  var show = WINES.filter(pass), out = '';
+  if (s < 0.9) {
+    var groups = {}, small = z.w < 560;
+    show.forEach(function (w) { (groups[w.clu] = groups[w.clu] || []).push(w); });
+    for (var g in groups) {
+      var ws = groups[g], cx = 0, cy = 0; ws.forEach(function (w) { cx += w.xy[0]; cy += w.xy[1]; });
+      var p = scr([cx / ws.length, cy / ws.length]), c = ws[0].colour;
+      var big = COL[g] || g === 'Italie';
+      out += '<button class="clu' + (small || !big ? ' sm' : '') + '" data-g="' + esc(g) + '" aria-label="' + esc(g + ', ' + ws.length + ' vins') + '" style="left:' + p[0] + 'px;top:' + p[1] + 'px;background:' + c + (DARK[c] ? ';color:#1b1d21' : '') + '">' +
+        (small || !big ? '' : esc(g === 'Rhône' ? 'Vallée du Rhône' : g) + ' ') + '<b>' + ws.length + '</b></button>';
+    }
+  } else {
+    show.forEach(function (w) {
+      var p = scr(w.xy); p = [p[0] + w.off[0] * Math.min(1, s / 2), p[1] + w.off[1] * Math.min(1, s / 2)];
+      if (!inView(p)) return;
+      out += '<button class="pin' + (SEL === w ? ' sel' : '') + '" data-l="' + w.l + '" aria-label="' + esc(w.n + ' ' + w.v) + '" style="left:' + p[0] + 'px;top:' + p[1] + 'px;background:' + w.colour + '">' + (w.st === 'ask' ? LOCK : '') + '</button>';
+    });
+  }
+  pinsEl.innerHTML = out;
+}
+pinsEl.addEventListener('click', function (e) {
+  var t = e.target.closest('.pin,.clu'); if (!t) return;
+  if (t.dataset.g) { var ws = WINES.filter(pass).filter(function (w) { return w.clu === t.dataset.g; }); zoomTo(bbox(ws), .14); return; }
+  var w = find(t.dataset.l); if (w) select(w, false);
+});
+pinsEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+
+/* ---------- card ---------- */
+var card = document.getElementById('card');
+function cardOpen() { return !card.hidden; }
+var ICON = {
+  ready: '<svg viewBox="0 0 100 100" fill="currentColor"><path d="M22 8h7v22a21 21 0 0 0 42 0V8h7v22a28 28 0 0 1-24.5 27.8V86H70v7H30v-7h16.5V57.8A28 28 0 0 1 22 30z"/><path d="M25 32h50a25 25 0 0 1-50 0z"/></svg>',
+  young: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7"><path d="M22 8h56M22 92h56M28 8v14l22 28-22 28v14M72 8v14L50 50l22 28v14"/><path d="M31 18h38v5L50 45 31 23z" fill="currentColor" stroke="none"/></svg>',
+  old: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="8"><circle cx="50" cy="52" r="30"/><path d="M50 52V32M50 52l14 10M28 82l-8 12M72 82l8 12"/><path d="M8 28a18 18 0 0 1 22-20M92 28A18 18 0 0 0 70 8" stroke-width="10"/></svg>',
+  ask: '<svg viewBox="0 0 100 100" fill="currentColor"><path d="M28 44V30a22 22 0 0 1 44 0v14h-9V30a13 13 0 0 0-26 0v14z"/><rect x="16" y="42" width="68" height="54" rx="8"/><circle cx="50" cy="63" r="7" fill="#1b1d21"/></svg>'
+};
+function dl(rows) { return '<dl>' + rows.filter(function (r) { return r[1]; }).map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>'; }
+function select(w, fly) {
+  SEL = w; var c = w.colour;
+  var name = w.n + (w.p && w.p.indexOf(w.n) < 0 ? ' – ' + w.p : '');
+  var stTxt = w.st === 'ask' ? "Demander avant d'ouvrir" : w.stt;
+  var where = w.how === 'région' ? 'Placé au cœur de la région (appellation régionale).' : w.how === 'pays' ? 'Placé au centre du pays.' : '';
+  card.innerHTML = '<div class="ch' + (DARK[c] ? ' dk' : '') + '" style="background:' + c + '"><button class="x" aria-label="Fermer">×</button>' +
+    '<div class="reg">' + esc(w.r + (w.c && w.c !== 'France' ? ' · ' + w.c : '')) + '</div>' +
+    '<div class="vint">' + esc(w.v || 'Millésime inconnu') + '</div><h2>' + esc(name) + '</h2><div class="app">' + esc(w.a) + '</div></div>' +
+    '<div class="cb"><div class="st' + (w.st === 'ask' ? ' ask' : '') + '">' + (ICON[w.st] || ICON.ready) + '<div><b>' + esc(stTxt) + '</b><span>' + esc(w.st === 'ask' ? 'Bouteille de grande valeur. Demander au propriétaire.' : w.ab) + '</span></div></div>' +
+    dl([['Type', w.col], ['Cépages', w.cep], ['Catégorie', w.cat], ['Servir à', w.srv], ['Avec', w.acc], ['Format', w.f !== '75 cl' ? w.f : ''], ['En cave', w.ids.length + ' bouteille' + (w.ids.length > 1 ? 's' : '') + ' (N° ' + w.ids.join(', ') + ')']]) +
+    '<h3>Dégustation</h3>' + dl([['Robe', w.robe], ['Nez', w.nez], ['Bouche', w.bou]]) +
+    (w.anec ? '<h3>Le saviez-vous ?</h3><p style="margin:0">' + esc(w.anec) + '</p>' : '') +
+    '<div class="note">Note de la dernière personne qui a ouvert ce vin : ' + esc(w.note || 'aucune pour l\'instant.') + '</div>' +
+    '<a class="btn" style="background:' + c + (DARK[c] ? ';color:#1b1d21' : '') + '" href="' + BOTTLE + w.ids[0] + '">Fiche de la bouteille N° ' + esc(w.ids[0]) + '</a>' +
+    '<div class="small">Sur la fiche, le bouton « J\'ai ouvert cette bouteille » prévient la cave. ' + esc(where) + ' Dégustation : style typique de l\'appellation, pas une dégustation de cette bouteille.</div></div>';
+  card.hidden = false; card.scrollTop = 0;
+  card.querySelector('.x').onclick = closeCard;
+  history.replaceState(null, '', '#vin=' + w.l);
+  if (w.xy) {
+    var z = size(), s = Math.max(V.s, fly ? 3 : V.s), right = z.w >= 760 ? 404 : 0, bottom = z.w < 760 ? z.h * .6 : 0;
+    var p = [w.xy[0] * s, w.xy[1] * s], t = { s: s, tx: (z.w - right) / 2 - p[0], ty: (z.h - bottom) / 2 - p[1] };
+    var cur = scr(w.xy);
+    if (fly || cur[0] > z.w - right - 30 || cur[1] > z.h - bottom - 30 || cur[0] < 30 || cur[1] < 30) setView(t, true); else render();
+  } else render();
+}
+function closeCard() { card.hidden = true; SEL = null; history.replaceState(null, '', location.pathname + location.search); render(); }
+function showList(ws, title) {
+  SEL = null;
+  ws = ws.slice().sort(function (a, b) { return a.group.localeCompare(b.group) || a.n.localeCompare(b.n); });
+  card.innerHTML = '<div class="ch" style="background:#1b1d21"><button class="x" aria-label="Fermer">×</button><h2>' + esc(title) + '</h2><div class="app">' + ws.length + ' vins</div></div><div class="cb">' +
+    ws.map(function (w) { return '<div class="li" data-l="' + w.l + '"><span class="dot" style="background:' + w.colour + '"></span><div><b>' + esc(w.n) + '</b> ' + esc(w.v) + '<small>' + esc(w.a) + (w.st === 'ask' ? ' · demander avant d\'ouvrir' : '') + '</small></div></div>'; }).join('') + '</div>';
+  card.hidden = false; card.scrollTop = 0;
+  card.querySelector('.x').onclick = closeCard;
+  [].forEach.call(card.querySelectorAll('.li'), function (n) { n.onclick = function () { select(find(n.dataset.l), true); }; });
+}
+
+/* ---------- start ---------- */
+setView(boxFor(FRANCE, .03), false);
+window.__caveTimer = setTimeout(function () {
+  var d = document.createElement('div'); d.id = 'err';
+  d.textContent = "La liste des vins n'a pas pu être chargée. Vérifiez la connexion, puis rechargez la page.";
+  document.body.appendChild(d); document.getElementById('sub').textContent = 'Liste des vins indisponible.';
+}, 15000);
+var sc = document.createElement('script'); sc.src = (window.CAVE_FEED || FEED) + '&t=' + Math.floor(Date.now() / 60000); sc.async = true;
+document.body.appendChild(sc);
+})();
+</script>
+</body>
+</html>
