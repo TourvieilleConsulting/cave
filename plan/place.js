@@ -8,7 +8,7 @@ var CavePlace = (function () {
 
   /* Red rack, facing it, left to right. cols = rack columns, out of 18. */
   var RACK = [
-    { k: 'bdx', t: 'Bordeaux', c: '#8c2341', cols: 5, what: 'Tous les bordeaux rouges.' },
+    { k: 'bdx', t: 'Bordeaux', c: '#8c2341', cols: 5, what: 'Tous les bordeaux rouges, sauf le Domaine de Chevalier (caisse en bois).' },
     { k: 'bou', t: 'Bourgogne', c: '#d0607a', cols: 2, what: 'Tous les bourgognes rouges.' },
     { k: 'rho', t: 'Rhône', c: '#d9822b', cols: 3, what: 'Toute la vallée du Rhône.' },
     { k: 'lan', t: 'Languedoc', c: '#c9a227', dark: 1, cols: 2, what: 'Tous les vins du Languedoc.' },
