@@ -6,6 +6,9 @@ var CavePlace = (function () {
      false = they say to ask the owner and are left off the plan. */
   var SHOW_ASK = true;
 
+  /* Rows kept empty at the bottom of the red rack: damp from the ground (owner, 22/12/2026). */
+  var EMPTY = 1;
+
   /* Red rack, facing it, left to right. cols = rack columns, out of 18. */
   var RACK = [
     { k: 'bdx', t: 'Bordeaux', c: '#8c2341', cols: 5, what: 'Tous les bordeaux rouges, sauf le Domaine de Chevalier (caisse en bois).' },
@@ -34,7 +37,7 @@ var CavePlace = (function () {
     { k: 'ready', t: 'Prêtes à boire', h: 'Sous les bouteilles « À boire en premier »' },
     { k: 'young', t: 'À attendre', h: 'Vers le bas, sous les bouteilles prêtes' }
   ];
-  if (SHOW_ASK) LEVELS.push({ k: 'ask', t: 'Demander d\u2019abord', h: 'Tout en bas de la section' });
+  if (SHOW_ASK) LEVELS.push({ k: 'ask', t: 'Demander d\u2019abord', h: 'En bas de la section, juste au-dessus de la rangée vide' });
 
   function zone(w) {
     var c = w.col || '', cl = parseFloat(String(w.f || '').replace(',', '.')) || 75;
@@ -67,5 +70,5 @@ var CavePlace = (function () {
     RACK.forEach(function (q) { var W = q.cols * 11.8, s = box(q, x, 3, W - 2, 72); if (q === z) top = s; else a += s; x += W; });
     return h + a + top + '</svg>';
   }
-  return { RACK: RACK, BLOCKS: BLOCKS, BOX: BOX, WHITE: WHITE, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
+  return { EMPTY: EMPTY, RACK: RACK, BLOCKS: BLOCKS, BOX: BOX, WHITE: WHITE, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
 })();
