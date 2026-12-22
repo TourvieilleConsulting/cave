@@ -33,6 +33,8 @@ h1{margin:0;font-size:20px;color:var(--acc)}
 .clu.sm{padding:0;width:34px;height:34px;justify-content:center;font-size:14px}
 .zb{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;z-index:4}
 .zb button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font:700 22px Arial;color:var(--ink);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+#place{position:absolute;left:12px;top:12px;z-index:4;background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:700;box-shadow:0 1px 6px rgba(0,0,0,.2);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);pointer-events:none}
+#place[hidden]{display:none}#place .dot{width:12px;height:12px;border-radius:50%;flex:none}#place span.s{color:#5d6168;font-weight:400}
 #hint{position:absolute;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));background:rgba(255,255,255,.92);border-radius:10px;padding:7px 10px;font-size:13px;color:var(--mute);max-width:60%;z-index:4}
 #card{position:absolute;z-index:6;background:#fff;box-shadow:0 -4px 24px rgba(0,0,0,.18);overflow:auto;-webkit-overflow-scrolling:touch}
 @media (min-width:760px){#card{top:12px;right:12px;bottom:12px;width:390px;border-radius:16px}}
@@ -71,13 +73,14 @@ h3{font-size:16px;margin:18px 0 8px}
 <div id="map">
   <svg id="svg" aria-label="Carte des vignobles"><rect id="sea" x="-1e5" y="-1e5" width="2e5" height="2e5" fill="#dde7ec"/><g id="world"></g></svg>
   <div id="labels"></div>
+  <div id="place" hidden></div>
   <div id="pins"></div>
   <div class="zb"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zhome" aria-label="Toute la carte">⌂</button></div>
   <div id="hint">Touchez une région, puis une sous-région, puis un vin. Glisser pour déplacer, pincer ou + / − pour zoomer.</div>
 </div>
 <aside id="card" hidden></aside>
-<script src="geo.js?v=3"></script>
-<script src="locate.js?v=3"></script>
+<script src="geo.js?v=4"></script>
+<script src="locate.js?v=4"></script>
 <script>
 (function () {
 'use strict';
@@ -112,12 +115,12 @@ var gC = el('g', {}, world), gR = el('g', {}, world), gS = el('g', {}, world), g
 var L2 = 0.9, L3 = 4.5; // zoom levels: regions < L2 <= sub-regions < L3 <= wines
 GEO.countries.forEach(function (c) {
   var fill = c.iso === 'FR' ? '#efeae1' : c.iso === 'IT' ? mix(ITA, .78) : WINE_COUNTRIES[c.iso] ? mix(ETR, .84) : '#f5f2ec';
-  el('path', { d: c.d, fill: fill, stroke: '#bdb5a8', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }, gC);
+  var cp = el('path', { d: c.d, fill: fill, stroke: '#bdb5a8', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }, gC); cp.dataset.c = c.n;
 });
 var REGCOL = function (n) { return COL[n] || BLUE; };
 GEO.regions.forEach(function (r) {
   var p = el('path', { d: r.d, fill: REGCOL(r.n), 'fill-opacity': .82, stroke: '#fff', 'stroke-width': .6, 'vector-effect': 'non-scaling-stroke' }, gR);
-  p.style.cursor = 'pointer';
+  p.style.cursor = 'pointer'; p.dataset.r = r.n;
   p.addEventListener('click', function (ev) { if (!moved && V.s < L2) zoomLevel(r.b, 2); });
 });
 GEO.subs.forEach(function (d) {
@@ -125,8 +128,9 @@ GEO.subs.forEach(function (d) {
   d.el.style.cursor = 'pointer';
   d.el.addEventListener('click', function () { if (!moved && V.s < L3) zoomLevel(d.b, 3); });
 });
+GEO.detail.sort(function (a, b) { return b.a - a.a; }); // small appellations on top
 GEO.detail.forEach(function (d) {
-  d.el = el('path', { d: d.d, fill: 'rgba(255,255,255,.14)', stroke: '#fff', 'stroke-width': 1.4, 'vector-effect': 'non-scaling-stroke' }, gD);
+  d.el = el('path', { d: d.d, fill: 'rgba(255,255,255,.14)', stroke: '#fff', 'stroke-width': 1.4, 'vector-effect': 'non-scaling-stroke' }, gD); d.el.dataset.a = d.n;
 });
 
 /* ---------- view (pan / zoom) ---------- */
@@ -215,6 +219,39 @@ var gs = 1; // Safari pinch
 mapEl.addEventListener('gesturestart', function (e) { e.preventDefault(); gs = 1; });
 mapEl.addEventListener('gesturechange', function (e) { e.preventDefault(); var r = mapEl.getBoundingClientRect(); zoomBy(e.scale / gs, e.clientX - r.left, e.clientY - r.top); gs = e.scale; });
 window.addEventListener('resize', function () { render(); });
+
+/* ---------- place name banner ---------- */
+var placeEl = document.getElementById('place'), placeLvl = 0;
+function rname(n) { return n === 'Rhône' ? 'Vallée du Rhône' : n; }
+var hl = null;
+function highlight(n) {
+  if (hl) { hl.setAttribute('stroke', '#fff'); hl.setAttribute('stroke-width', hl.dataset.sw); }
+  hl = n; if (!n) return;
+  n.dataset.sw = n.dataset.sw || n.getAttribute('stroke-width'); n.setAttribute('stroke', '#1b1d21'); n.setAttribute('stroke-width', 3);
+  n.parentNode.appendChild(n);
+}
+function showPlace(parts, colour) {
+  if (!parts.filter(Boolean).length) highlight(null);
+  parts = parts.filter(Boolean); if (!parts.length) { placeEl.hidden = true; placeLvl = 0; return; }
+  placeLvl = parts.length;
+  placeEl.innerHTML = '<span class="dot" style="background:' + colour + '"></span>' + esc(parts[0]) +
+    parts.slice(1).map(function (p) { return ' <span class="s">›</span> ' + esc(p); }).join('');
+  placeEl.hidden = false;
+}
+mapEl.addEventListener('click', function (e) {
+  if (moved || e.target.closest('.pin,.clu,.zb')) return;
+  var r = mapEl.getBoundingClientRect(), xy = [(e.clientX - r.left - V.tx) / V.s, (e.clientY - r.top - V.ty) / V.s];
+  var els = document.elementsFromPoint(e.clientX, e.clientY), reg = null, app = null, ctry = null;
+  els.forEach(function (n) { if (!n.dataset) return; if (n.dataset.r && !reg) reg = n.dataset.r; if (n.dataset.a && !app) app = n.dataset.a; if (n.dataset.c && !ctry) ctry = n.dataset.c; });
+  if (!reg) { showPlace(ctry && ctry !== 'France' ? [ctry] : [], ctry === 'Italie' ? ITA : ETR); return; }
+  var sub = null;
+  GEO.subs.forEach(function (d) { if (!sub && d.r === reg && d.k.some(function (q) { return inRing(xy, q); })) sub = d.n; });
+  showPlace([rname(reg), V.s >= L2 ? sub : null, V.s >= L3 && app !== sub ? app : null], REGCOL(reg));
+  var hit = null;
+  if (V.s >= L3 && app) els.forEach(function (n) { if (!hit && n.dataset && n.dataset.a === app) hit = n; });
+  if (!hit && V.s >= L2 && sub) GEO.subs.forEach(function (d) { if (d.r === reg && d.n === sub) hit = d.el; });
+  highlight(hit);
+});
 
 /* ---------- data ---------- */
 var WINES = [], OFF = [], FILTER = 'all', SEL = null;
@@ -317,6 +354,7 @@ function pinHtml(w) {
 function render() {
   world.setAttribute('transform', 'matrix(' + V.s + ' 0 0 ' + V.s + ' ' + V.tx + ' ' + V.ty + ')');
   var z = size(), s = V.s;
+  if (s < L2 && placeLvl > 1) { placeEl.hidden = true; placeLvl = 0; }
   gD.style.display = s >= L3 ? '' : 'none';
   gS.style.display = s >= L2 && s < L3 ? '' : 'none';
   // labels
@@ -395,8 +433,10 @@ function render() {
 pinsEl.addEventListener('click', function (e) {
   var t = e.target.closest('.pin,.clu'); if (!t) return;
   if (t.dataset.g) { var ws = WINES.filter(pass).filter(function (w) { return w.clu === t.dataset.g; });
+    showPlace([ws[0] && ws[0].c !== 'France' ? ws[0].c : rname(t.dataset.g)], ws[0] ? ws[0].colour : BLUE);
     var hasSub = ws.some(function (w) { return w.sub; }); zoomLevel(bbox(ws), hasSub && ws.length > 3 ? 2 : 3); return; }
-  if (t.dataset.k) { var wk = WINES.filter(pass).filter(function (w) { return w.sub && w.sub.key === t.dataset.k; }); zoomLevel(bbox(wk), 3); return; }
+  if (t.dataset.k) { var wk = WINES.filter(pass).filter(function (w) { return w.sub && w.sub.key === t.dataset.k; });
+    if (wk[0]) showPlace([wk[0].c !== 'France' ? wk[0].c : rname(wk[0].r), wk[0].sub.n.replace(/^.*, autres$/, 'autres')], wk[0].colour); zoomLevel(bbox(wk), 3); return; }
   var w = find(t.dataset.l); if (w) select(w, false);
 });
 pinsEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
