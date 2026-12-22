@@ -24,7 +24,7 @@ var CavePlace = (function () {
   var BLOCKS = [
     { k: 'sweet', t: 'Doux et liquoreux', s: 'Doux', c: '#6b4a3a', at: 'Bloc brun du haut', what: 'Sauternes, Tokaji, vin santo, porto, pineau, banyuls.' },
     { k: 'bulle', t: 'Champagne et bulles', s: 'Bulles', c: '#6b4a3a', at: 'Bloc brun du milieu', what: 'Tous les vins pétillants.' },
-    { k: 'mag', t: 'Grands formats', s: 'Magnums', c: '#6b4a3a', at: 'Bloc brun du bas', what: 'Les magnums, quelle que soit leur région.' }
+    { k: 'mag', t: 'Grands formats', s: 'Magnums', c: '#6b4a3a', at: 'Bloc brun du bas, étagère du haut', what: 'Les magnums, quelle que soit leur région. L\u2019étagère du bas reste vide, à cause de l\u2019humidité du sol.' }
   ];
   /* The wooden box lying on top of the brown blocks (owner, 22/12/2026). */
   var BOX = { k: 'caisse', t: 'Domaine de Chevalier', s: 'Chevalier', c: '#c79a5b', dark: 1, at: 'Caisse en bois', pos: 'posée sur les blocs bruns', what: 'Toutes les bouteilles du Domaine de Chevalier, posées sur les blocs bruns.' };
