@@ -59,6 +59,8 @@ h1{margin:0;font-size:20px;color:var(--acc)}
 dl{margin:0;display:grid;grid-template-columns:7.2em 1fr;gap:7px 12px;font-size:15px}
 dt{color:var(--mute);font-size:14px}dd{margin:0}
 h3{font-size:16px;margin:18px 0 8px}
+.where{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:14px;color:inherit;text-decoration:none;font-size:14px}
+.where svg{display:block;width:100%;max-width:250px;height:auto;margin-bottom:8px}.where b{display:block;font-size:16px;line-height:1.25}.where u{display:block;color:var(--acc);margin-top:6px;text-underline-offset:3px}
 .note{margin-top:14px;padding:11px 13px;background:#f4f2ee;border-radius:10px;font-size:14px}
 .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;min-height:48px;margin-top:16px;border-radius:12px;color:#fff}
 .small{font-size:12px;color:var(--mute);margin-top:12px}
@@ -72,7 +74,8 @@ h3{font-size:16px;margin:18px 0 8px}
 <header>
   <nav class="sw" aria-label="Changer de vue">
     <a href="../liste/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 4h11M7 10h11M7 16h11M2 4h1.5M2 10h1.5M2 16h1.5"/></svg>Liste</a>
-    <a href="./" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10 18.5S3.5 12 3.5 7.8a6.5 6.5 0 0 1 13 0C16.5 12 10 18.5 10 18.5z"/><circle cx="10" cy="7.8" r="2.2"/></svg>Carte</a></nav>
+    <a href="./" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10 18.5S3.5 12 3.5 7.8a6.5 6.5 0 0 1 13 0C16.5 12 10 18.5 10 18.5z"/><circle cx="10" cy="7.8" r="2.2"/></svg>Carte</a>
+    <a href="../plan/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h16v14H2zM7.3 3v14M12.6 3v14M2 10h16"/></svg>Cave</a></nav>
   <h1>La cave sur la carte</h1>
   <div class="sub" id="sub">Chargement des vins…</div>
   <div class="row" id="zones"></div>
@@ -89,6 +92,7 @@ h3{font-size:16px;margin:18px 0 8px}
 <aside id="card" hidden></aside>
 <script src="geo.js?v=4"></script>
 <script src="locate.js?v=4"></script>
+<script src="../plan/place.js?v=1"></script>
 <script>
 (function () {
 'use strict';
@@ -459,6 +463,11 @@ var ICON = {
   ask: '<svg viewBox="0 0 100 100" fill="currentColor"><path d="M28 44V30a22 22 0 0 1 44 0v14h-9V30a13 13 0 0 0-26 0v14z"/><rect x="16" y="42" width="68" height="54" rx="8"/><circle cx="50" cy="63" r="7" fill="#1b1d21"/></svg>'
 };
 function dl(rows) { return '<dl>' + rows.filter(function (r) { return r[1]; }).map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>'; }
+function whereHtml(w) {
+  var p = CavePlace.place(w), t = '<b>Dans la cave : ' + esc(p.title.charAt(0).toLowerCase() + p.title.slice(1)) + '</b>' + esc(p.how);
+  if (p.hidden) return '<div class="where">' + t + '</div>';
+  return '<a class="where" href="../plan/#vin=' + encodeURIComponent(w.l) + '&de=carte">' + CavePlace.mini(p.z) + t + '<u>Voir l\u2019emplacement sur le plan</u></a>';
+}
 function select(w, fly) {
   SEL = w; var c = w.colour;
   var name = w.n + (w.p && w.p.indexOf(w.n) < 0 ? ' – ' + w.p : '');
@@ -468,6 +477,7 @@ function select(w, fly) {
     '<div class="reg">' + esc(w.r + (w.c && w.c !== 'France' ? ' · ' + w.c : '')) + '</div>' +
     '<div class="vint">' + esc(w.v || 'Millésime inconnu') + '</div><h2>' + esc(name) + '</h2><div class="app">' + esc(w.a) + '</div></div>' +
     '<div class="cb"><div class="st' + (w.st === 'ask' ? ' ask' : '') + '">' + (ICON[w.st] || ICON.ready) + '<div><b>' + esc(stTxt) + '</b><span>' + esc(w.st === 'ask' ? 'Bouteille de grande valeur. Demander au propriétaire.' : w.ab) + '</span></div></div>' +
+    whereHtml(w) +
     dl([['Type', w.col], ['Cépages', w.cep], ['Catégorie', w.cat], ['Servir à', w.srv], ['Avec', w.acc], ['Format', w.f !== '75 cl' ? w.f : ''], ['En cave', w.ids.length + ' bouteille' + (w.ids.length > 1 ? 's' : '') + ' (N° ' + w.ids.join(', ') + ')']]) +
     '<h3>Dégustation</h3>' + dl([['Robe', w.robe], ['Nez', w.nez], ['Bouche', w.bou]]) +
     (w.anec ? '<h3>Le saviez-vous ?</h3><p style="margin:0">' + esc(w.anec) + '</p>' : '') +
