@@ -12,3 +12,6 @@ Never rename this repository or the GitHub account: every printed QR would stop 
 
 - `carte/`: map of the wines.
 - `liste/`: wine list for the iPad (search, filters, sorting). It reads the same live feed as the map, so it needs no update when bottles change.
+- `plan/`: drawing of the cellar racks with the wines of each section, reached from the Liste / Carte / Cave switch and from each wine.
+  `plan/place.js` holds the arrangement (sections, colours, heights) and is used by all three pages. After a change, raise its `?v=` number in the three `index.html` files.
+  `SHOW_ASK` in that file decides whether the place of high-value bottles is shown. The site is public, so it is off.

@@ -108,6 +108,9 @@ dt{color:var(--mute)}dd{margin:0}
 .ids{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .ids a{display:flex;align-items:center;min-height:46px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);color:inherit;text-decoration:none;font-weight:700}
 .map{display:inline-flex;align-items:center;min-height:44px;color:#2E5AAC;margin-top:14px;text-underline-offset:4px}
+.where{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:8px 20px;align-items:center;margin-bottom:12px}
+.where svg{width:100%;height:auto;display:block}.where b{display:block;font-size:18px;line-height:1.25}.where .map{margin-top:4px}
+@media(max-width:480px){.where{grid-template-columns:minmax(0,1fr)}.where svg{max-width:250px}}
 .fine{font-size:14px;color:var(--mute);margin-top:22px!important}
 
 @media(max-width:999px){
@@ -153,7 +156,8 @@ dt{color:var(--mute)}dd{margin:0}
   <div><h1>Les vins de la cave</h1><p id="sub" role="status">Chargement de la cave…</p></div>
   <nav class="sw" aria-label="Changer de vue">
     <a href="./" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 4h11M7 10h11M7 16h11M2 4h1.5M2 10h1.5M2 16h1.5"/></svg>Liste</a>
-    <a href="../carte/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10 18.5S3.5 12 3.5 7.8a6.5 6.5 0 0 1 13 0C16.5 12 10 18.5 10 18.5z"/><circle cx="10" cy="7.8" r="2.2"/></svg>Carte</a></nav>
+    <a href="../carte/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10 18.5S3.5 12 3.5 7.8a6.5 6.5 0 0 1 13 0C16.5 12 10 18.5 10 18.5z"/><circle cx="10" cy="7.8" r="2.2"/></svg>Carte</a>
+    <a href="../plan/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h16v14H2zM7.3 3v14M12.6 3v14M2 10h16"/></svg>Cave</a></nav>
   <div class="occ" id="occ" role="group" aria-label="Pour quelle occasion"></div>
 </header>
 <div id="warn" hidden><span id="warnt"></span><button id="retry">Réessayer</button></div>
@@ -178,6 +182,7 @@ dt{color:var(--mute)}dd{margin:0}
 <footer>Les notes de dégustation décrivent le style habituel de l'appellation et du millésime, pas une dégustation de la bouteille. La liste suit l'inventaire : une bouteille ouverte disparaît quelques minutes après avoir été signalée.</footer>
 <dialog id="dlg" aria-labelledby="dn"></dialog>
 
+<script src="../plan/place.js?v=1"></script>
 <script>
 (function () {
 'use strict';
@@ -365,6 +370,11 @@ function reset() { S.occ = ''; S.q = ''; S.f = {}; $('q').value = ''; draw(); to
 
 /* ---------- one wine ---------- */
 function dl(r) { return '<dl>' + r.filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>'; }
+function where(w) {
+  var p = CavePlace.place(w), t = '<div><b>' + esc(p.title) + '</b>' + esc(p.how);
+  if (p.hidden) return '<p style="margin-bottom:12px"><b>' + esc(p.title) + '.</b> ' + esc(p.how) + '</p>';
+  return '<div class="where">' + CavePlace.mini(p.z) + t + '<br><a class="map" data-keep href="../plan/#vin=' + encodeURIComponent(w.l) + '">Voir l\u2019emplacement sur le plan</a></div></div>';
+}
 function show(i) {
   var w = VIEW[i]; if (!w) return; cur = i;
   var usual = /usage de l'appellation/i.test(w.cep || ''), cep = String(w.cep || '').replace(/\s*\(usage de l'appellation\)/i, '');
@@ -378,11 +388,12 @@ function show(i) {
     '<div class="info"><div class="o"><i class="dot" style="background:' + w.col3 + '"></i>' + esc(w.origin) + '</div>' +
     '<h2 id="dn">' + esc(w.n) + '</h2><p class="by">' + esc((w.by ? w.by + ', ' : '') + w.vin.txt.replace(/^(Non|Mill|Ann)/, function (m) { return w.by ? m.toLowerCase() : m; })) + '</p>' +
     '<div class="st' + (w.st === 'ask' ? ' ask' : '') + '">' + (ICON[w.st] || '') + '<div><b>' + esc(STATUS[w.st] || w.stt) + '</b>' + esc(why) + '</div></div>' +
+    '<h3>Où la trouver dans la cave</h3>' + where(w) + '<div style="height:14px"></div>' +
     dl([['Avec', w.warn ? '' : w.acc], ['Servir à', w.srv], ['Appellation', w.a], ['Type', w.col], [usual ? 'Cépages habituels' : 'Cépages', cep], ['Format', w.f], ['En cave', plural(w.qty, 'bouteille')]]) +
     (w.robe || w.nez || w.bou ? '<h3>Dégustation</h3>' + dl([['Robe', w.robe], ['Nez', w.nez], ['Bouche', w.bou]]) : '') +
     (w.note ? '<h3>Avis du dernier qui l\u2019a ouvert</h3><p>' + esc(w.note) + '</p>' : '') +
     (w.anec ? '<h3>Le saviez-vous ?</h3><p>' + esc(w.anec) + '</p>' : '') +
-    '<h3>La trouver dans la cave</h3><p>' + (w.st === 'ask' ? 'Numéro sur l\u2019étiquette de col :' : 'Cherchez ce numéro sur l\u2019étiquette de col. En l\u2019ouvrant, touchez-le ici pour la signaler et laisser un mot.') + '</p>' +
+    '<h3>Le numéro de la bouteille</h3><p>' + (w.st === 'ask' ? 'Il est écrit sur l\u2019étiquette de col :' : 'Vérifiez ce numéro sur l\u2019étiquette de col. En l\u2019ouvrant, touchez-le ici pour la signaler et laisser un mot.') + '</p>' +
     '<div class="ids">' + w.ids.map(function (n) { return '<a href="' + BOTTLE + encodeURIComponent(n) + '" target="_blank" rel="noopener">N° ' + esc(n) + '</a>'; }).join('') + '</div>' +
     '<a class="map" href="../carte/#vin=' + encodeURIComponent(w.l) + '">Voir ce vin sur la carte</a></div>';
   if (!d.open) d.showModal();
@@ -415,6 +426,7 @@ $('clear').onclick = reset;
 matchMedia('(min-width:1000px)').addEventListener('change', function () { if ($('filters').classList.contains('on')) drawer(false); });
 $('dlg').addEventListener('click', function (e) {
   if (e.target === this || e.target.closest('[data-close]')) return this.close();
+  if (e.target.closest('[data-keep]')) try { sessionStorage.setItem(KEEP, JSON.stringify(S)); } catch (x) {}
   var g = e.target.closest('[data-go]'); if (g) show(cur + +g.dataset.go);
 });
 addEventListener('keydown', function (e) {
@@ -422,12 +434,31 @@ addEventListener('keydown', function (e) {
   if ($('dlg').open && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) show(cur + (e.key === 'ArrowLeft' ? -1 : 1));
 });
 
+/* ---------- back from the cellar plan: same wine, same filters ---------- */
+var KEEP = 'cave-liste-retour';
+function comeBack() {
+  var m = location.hash.match(/vin=(\d+)/); if (!m || !ALL.length) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  var k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP)); sessionStorage.removeItem(KEEP); } catch (x) {}
+  function at() { for (var i = 0; i < VIEW.length; i++) if (VIEW[i].l === m[1]) return i; return -1; }
+  if (k) {
+    S = k; $('q').value = S.q; $('sort').value = S.sort;
+    [].forEach.call($('view').children, function (x) { x.setAttribute('aria-pressed', x.dataset.v === S.view); });
+    draw();
+  }
+  if (at() < 0) reset();
+  if (at() < 0) return;
+  var c = document.querySelector('#list [data-i="' + at() + '"]'); if (c) c.scrollIntoView({ block: 'center' });
+  show(at());
+}
+addEventListener('hashchange', comeBack);
+
 /* ---------- live data from the inventory; the last good copy is kept for a cellar without wifi ---------- */
 var timer, lastOk = 0;
 function warn(t) { $('warnt').textContent = t; $('warn').hidden = !t; }
 function take(data) { // never redraw under someone reading a wine
   if ($('dlg').open) { $('dlg').addEventListener('close', function () { take(data); }, { once: true }); return; }
-  ALL = (data.wines || []).filter(function (w) { return w.ids && w.ids.length; }).map(prep); draw();
+  ALL = (data.wines || []).filter(function (w) { return w.ids && w.ids.length; }).map(prep); draw(); comeBack();
 }
 function saved() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
 function failed() {
