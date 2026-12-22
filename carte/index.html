@@ -73,7 +73,7 @@ h3{font-size:16px;margin:18px 0 8px}
   <div id="labels"></div>
   <div id="pins"></div>
   <div class="zb"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zhome" aria-label="Toute la carte">⌂</button></div>
-  <div id="hint">Touchez une région pour zoomer, puis un vin pour le découvrir.</div>
+  <div id="hint">Touchez une région, puis une sous-région, puis un vin. Glisser pour déplacer, pincer ou + / − pour zoomer.</div>
 </div>
 <aside id="card" hidden></aside>
 <script src="geo.js"></script>
@@ -108,7 +108,8 @@ function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for
 
 /* ---------- map drawing ---------- */
 var world = document.getElementById('world'), mapEl = document.getElementById('map');
-var gC = el('g', {}, world), gR = el('g', {}, world), gD = el('g', {}, world);
+var gC = el('g', {}, world), gR = el('g', {}, world), gS = el('g', {}, world), gD = el('g', {}, world);
+var L2 = 0.9, L3 = 4.5; // zoom levels: regions < L2 <= sub-regions < L3 <= wines
 GEO.countries.forEach(function (c) {
   var fill = c.iso === 'FR' ? '#efeae1' : c.iso === 'IT' ? mix(ITA, .78) : WINE_COUNTRIES[c.iso] ? mix(ETR, .84) : '#f5f2ec';
   el('path', { d: c.d, fill: fill, stroke: '#bdb5a8', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }, gC);
@@ -117,7 +118,12 @@ var REGCOL = function (n) { return COL[n] || BLUE; };
 GEO.regions.forEach(function (r) {
   var p = el('path', { d: r.d, fill: REGCOL(r.n), 'fill-opacity': .82, stroke: '#fff', 'stroke-width': .6, 'vector-effect': 'non-scaling-stroke' }, gR);
   p.style.cursor = 'pointer';
-  p.addEventListener('click', function (ev) { if (!moved) { zoomTo(r.b, 0.18); } });
+  p.addEventListener('click', function (ev) { if (!moved && V.s < L2) zoomLevel(r.b, 2); });
+});
+GEO.subs.forEach(function (d) {
+  d.el = el('path', { d: d.d, fill: 'rgba(255,255,255,.10)', stroke: '#fff', 'stroke-width': 2.2, 'vector-effect': 'non-scaling-stroke' }, gS);
+  d.el.style.cursor = 'pointer';
+  d.el.addEventListener('click', function () { if (!moved && V.s < L3) zoomLevel(d.b, 3); });
 });
 GEO.detail.forEach(function (d) {
   d.el = el('path', { d: d.d, fill: 'rgba(255,255,255,.14)', stroke: '#fff', 'stroke-width': 1.4, 'vector-effect': 'non-scaling-stroke' }, gD);
@@ -153,6 +159,14 @@ function setView(t, animate) {
   })(t0);
 }
 function zoomTo(b, pad) { setView(boxFor(b, pad), true); }
+/* fit a box, but land on the requested level: 2 = sub-regions, 3 = wines */
+function zoomLevel(b, lvl) {
+  var t = boxFor(b, .12), z = size(), s = t.s;
+  if (lvl === 2) s = Math.min(Math.max(s, L2 * 1.1), L3 * .92);
+  if (lvl === 3) s = Math.max(s, L3 * 1.08);
+  var cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, right = cardOpen() && z.w >= 760 ? 404 : 0;
+  setView({ s: s, tx: (z.w - right) / 2 - cx * s, ty: z.h / 2 - cy * s }, true);
+}
 function zoomBy(f, cx, cy) {
   var z = size(); cx = cx == null ? z.w / 2 : cx; cy = cy == null ? z.h / 2 : cy;
   var s = Math.max(0.05, Math.min(80, V.s * f)); f = s / V.s;
@@ -187,7 +201,19 @@ mapEl.addEventListener('pointermove', function (e) {
 });
 function up(e) { delete pts[e.pointerId]; pinchD = 0; mapEl.classList.remove('drag'); var ids = Object.keys(pts); if (ids.length) last = pts[ids[0]]; setTimeout(function () { moved = false; }, 0); }
 mapEl.addEventListener('pointerup', up); mapEl.addEventListener('pointercancel', up);
-mapEl.addEventListener('wheel', function (e) { e.preventDefault(); var r = mapEl.getBoundingClientRect(); zoomBy(Math.exp(-e.deltaY * .0022), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+mapEl.addEventListener('wheel', function (e) {
+  e.preventDefault();
+  var r = mapEl.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  var mouse = e.deltaMode === 1 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+  if (e.ctrlKey) zoomBy(Math.exp(-e.deltaY * .012), mx, my);          // trackpad pinch
+  else if (mouse) zoomBy(Math.exp(-e.deltaY * .0022), mx, my);       // mouse wheel
+  else { V.tx -= e.deltaX; V.ty -= e.deltaY; render(); }              // two-finger swipe: move
+}, { passive: false });
+mapEl.addEventListener('dblclick', function (e) { var r = mapEl.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, f = 2;
+  setView({ s: V.s * f, tx: mx - (mx - V.tx) * f, ty: my - (my - V.ty) * f }, true); });
+var gs = 1; // Safari pinch
+mapEl.addEventListener('gesturestart', function (e) { e.preventDefault(); gs = 1; });
+mapEl.addEventListener('gesturechange', function (e) { e.preventDefault(); var r = mapEl.getBoundingClientRect(); zoomBy(e.scale / gs, e.clientX - r.left, e.clientY - r.top); gs = e.scale; });
 window.addEventListener('resize', function () { render(); });
 
 /* ---------- data ---------- */
@@ -205,6 +231,7 @@ window.CAVE_CB = function (data) {
   WINES = []; OFF = [];
   (data.wines || []).forEach(function (w) {
     var L = locate(w); w.colour = colourOf(w); w.group = groupOf(w); w.clu = clusterOf(w);
+    if (L) w.sub = subOf(w, L.xy);
     if (L) { w.xy = L.xy; w.how = L.how; WINES.push(w); } else OFF.push(w);
   });
   var n = WINES.length + OFF.length, b = 0;
@@ -213,6 +240,25 @@ window.CAVE_CB = function (data) {
   buildChips(); spread(); render();
   var q = location.hash.match(/vin=(\d+)/); if (q) { var w = find(q[1]); if (w) select(w, true); }
 };
+function inRing(pt, ring) {
+  var x = pt[0], y = pt[1], ins = false;
+  for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) ins = !ins;
+  }
+  return ins;
+}
+function subOf(w, xy) {
+  if (w.c && w.c !== 'France') { var n = String(w.r || '').replace(/\s*\(.*\)\s*$/, ''); return n ? { n: n, key: w.c + '|' + n } : null; }
+  var cands = GEO.subs.filter(function (s) { return s.r === w.r; }), best = null, bd = 1e9;
+  for (var i = 0; i < cands.length; i++) {
+    if (cands[i].k.some(function (r) { return inRing(xy, r); })) return { n: cands[i].n, key: w.r + '|' + cands[i].n, s: cands[i] };
+    var d = 1e9; cands[i].k.forEach(function (r) { r.forEach(function (q) { d = Math.min(d, Math.hypot(q[0] - xy[0], q[1] - xy[1])); }); });
+    if (d < bd) { bd = d; best = cands[i]; }
+  }
+  if (best && bd < 30) return { n: best.n, key: w.r + '|' + best.n, s: best };
+  return cands.length ? { n: (w.r === 'Rhône' ? 'Vallée du Rhône' : w.r) + ', autres', key: w.r + '|autres' } : null;
+}
 function find(line) { return WINES.concat(OFF).filter(function (w) { return w.l === line; })[0]; }
 
 /* wines sharing a spot get arranged in a small ring (screen pixels) */
@@ -237,7 +283,7 @@ function buildChips() {
   var order = ['Bordeaux', 'Bourgogne', 'Rhône', 'Languedoc', 'Sud-Ouest', 'Autres régions de France', 'Italie'];
   var keys = Object.keys(groups).sort(function (a, b) { var ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
   chip(zones, 'France', null, function () { zoomTo(FRANCE, .04); });
-  keys.forEach(function (k) { chip(zones, k === 'Rhône' ? 'Vallée du Rhône' : k, groups[k].c, function () { zoomTo(bbox(groups[k].w), .14); }); });
+  keys.forEach(function (k) { chip(zones, k === 'Rhône' ? 'Vallée du Rhône' : k, groups[k].c, function () { var ws = groups[k].w; zoomLevel(bbox(ws), ws.length > 3 ? 2 : 3); }); });
   if (OFF.length) chip(zones, 'Ailleurs dans le monde', ETR, function () { showList(OFF, 'Ailleurs dans le monde'); });
   chip(zones, 'Liste des vins', null, function () { showList(WINES.concat(OFF).filter(pass), 'Tous les vins'); });
   var f = document.getElementById('filters'); f.innerHTML = '';
@@ -262,20 +308,35 @@ function bbox(ws) {
 var labelsEl = document.getElementById('labels'), pinsEl = document.getElementById('pins');
 var LOCK = '<svg viewBox="0 0 100 100"><path d="M28 44V30a22 22 0 0 1 44 0v14h-9V30a13 13 0 0 0-26 0v14z"/><rect x="16" y="42" width="68" height="54" rx="8"/></svg>';
 function scr(xy) { return [xy[0] * V.s + V.tx, xy[1] * V.s + V.ty]; }
+function pinHtml(w) {
+  var s = V.s, p = scr(w.xy), k = Math.min(1, s / 4);
+  p = [p[0] + w.off[0] * k, p[1] + w.off[1] * k];
+  if (p[0] < -40 || p[1] < -40 || p[0] > size().w + 40 || p[1] > size().h + 40) return '';
+  return '<button class="pin' + (SEL === w ? ' sel' : '') + '" data-l="' + w.l + '" aria-label="' + esc(w.n + ' ' + w.v) + '" style="left:' + p[0] + 'px;top:' + p[1] + 'px;background:' + w.colour + '">' + (w.st === 'ask' ? LOCK : '') + '</button>';
+}
 function render() {
   world.setAttribute('transform', 'matrix(' + V.s + ' 0 0 ' + V.s + ' ' + V.tx + ' ' + V.ty + ')');
   var z = size(), s = V.s;
-  gD.style.display = s > 1.4 ? '' : 'none';
+  gD.style.display = s >= L3 ? '' : 'none';
+  gS.style.display = s >= L2 && s < L3 ? '' : 'none';
   // labels
   var html = '';
   function inView(p) { return p[0] > -80 && p[1] > -40 && p[0] < z.w + 80 && p[1] < z.h + 40; }
   var hasClu = {};
-  if (s < 0.9) WINES.filter(pass).forEach(function (w) { hasClu[w.clu] = 1; });
-  if (s < 1.6) GEO.regions.forEach(function (r) {
+  if (s < L2) WINES.filter(pass).forEach(function (w) { hasClu[w.clu] = 1; });
+  if (s < L2 * 1.6) GEO.regions.forEach(function (r) {
     var p = scr(r.c); if (!inView(p) || hasClu[r.n]) return;
     html += '<div class="lab" style="left:' + p[0] + 'px;top:' + (p[1] - 18) + 'px;color:' + mix(REGCOL(r.n), -.0) + ';font-size:' + (COL[r.n] ? 15 : 13) + 'px">' + esc(r.n === 'Rhône' ? 'Vallée du Rhône' : r.n) + '</div>';
   });
-  if (s > 1.4) GEO.detail.forEach(function (d) {
+  var subHas = {};
+  if (s >= L2 && s < L3) {
+    WINES.filter(pass).forEach(function (w) { if (w.sub) subHas[w.sub.key] = 1; });
+    GEO.subs.forEach(function (d) {
+      if (subHas[d.r + '|' + d.n]) return; var p = scr(d.c); if (!inView(p)) return;
+      html += '<div class="lab app" style="left:' + p[0] + 'px;top:' + p[1] + 'px;color:#5d6168">' + esc(d.n) + '</div>';
+    });
+  }
+  if (s >= L3) GEO.detail.forEach(function (d) {
     var p = scr(d.c); if (!inView(p)) return;
     var pxArea = d.a * s * s; if (pxArea < 1800) return;
     html += '<div class="lab app" style="left:' + p[0] + 'px;top:' + p[1] + 'px">' + esc(d.n) + '</div>';
@@ -287,29 +348,55 @@ function render() {
   });
   labelsEl.innerHTML = html;
   // pins or clusters
-  var show = WINES.filter(pass), out = '';
-  if (s < 0.9) {
+  var show = WINES.filter(pass), out = '', B = [];
+  if (s < L2) {
     var groups = {}, small = z.w < 560;
     show.forEach(function (w) { (groups[w.clu] = groups[w.clu] || []).push(w); });
     for (var g in groups) {
       var ws = groups[g], cx = 0, cy = 0; ws.forEach(function (w) { cx += w.xy[0]; cy += w.xy[1]; });
       var p = scr([cx / ws.length, cy / ws.length]), c = ws[0].colour;
       var big = COL[g] || g === 'Italie';
-      out += '<button class="clu' + (small || !big ? ' sm' : '') + '" data-g="' + esc(g) + '" aria-label="' + esc(g + ', ' + ws.length + ' vins') + '" style="left:' + p[0] + 'px;top:' + p[1] + 'px;background:' + c + (DARK[c] ? ';color:#1b1d21' : '') + '">' +
-        (small || !big ? '' : esc(g === 'Rhône' ? 'Vallée du Rhône' : g) + ' ') + '<b>' + ws.length + '</b></button>';
+      var txt = small || !big ? '' : (g === 'Rhône' ? 'Vallée du Rhône' : g);
+      B.push({ x: p[0], y: p[1], w: txt ? txt.length * 8 + 44 : 36, h: 34, a: 'class="clu' + (txt ? '' : ' sm') + '" data-g="' + esc(g) + '" aria-label="' + esc(g + ', ' + ws.length + ' vins') + '"',
+        st: 'background:' + c + (DARK[c] ? ';color:#1b1d21' : ''), inner: (txt ? esc(txt) + ' ' : '') + '<b>' + ws.length + '</b>' });
     }
+  } else if (s < L3) {
+    var subs = {}, loose = [];
+    show.forEach(function (w) { if (w.sub) (subs[w.sub.key] = subs[w.sub.key] || []).push(w); else loose.push(w); });
+    for (var k in subs) {
+      var ws = subs[k], c = ws[0].colour, cx = 0, cy = 0;
+      ws.forEach(function (w) { cx += w.xy[0]; cy += w.xy[1]; });
+      var p = scr([cx / ws.length, cy / ws.length]);
+      B.push({ x: p[0], y: p[1], w: ws[0].sub.n.length * 7.2 + 44, h: 32, a: 'class="clu" data-k="' + esc(k) + '"',
+        st: 'background:' + c + (DARK[c] ? ';color:#1b1d21' : '') + ';font-size:13px', inner: esc(ws[0].sub.n) + ' <b>' + ws.length + '</b>' });
+    }
+    loose.forEach(function (w) { out += pinHtml(w); });
   } else {
     show.forEach(function (w) {
-      var p = scr(w.xy); p = [p[0] + w.off[0] * Math.min(1, s / 2), p[1] + w.off[1] * Math.min(1, s / 2)];
-      if (!inView(p)) return;
-      out += '<button class="pin' + (SEL === w ? ' sel' : '') + '" data-l="' + w.l + '" aria-label="' + esc(w.n + ' ' + w.v) + '" style="left:' + p[0] + 'px;top:' + p[1] + 'px;background:' + w.colour + '">' + (w.st === 'ask' ? LOCK : '') + '</button>';
+      out += pinHtml(w);
     });
   }
+  // push overlapping bubbles apart (screen space), then draw them
+  for (var it = 0; it < 40; it++) {
+    var movedAny = false;
+    for (var i = 0; i < B.length; i++) for (var j = i + 1; j < B.length; j++) {
+      var a = B[i], b = B[j], ox = (a.w + b.w) / 2 + 4 - Math.abs(a.x - b.x), oy = (a.h + b.h) / 2 + 4 - Math.abs(a.y - b.y);
+      if (ox > 0 && oy > 0) {
+        movedAny = true;
+        if (oy < ox) { var d = (a.y <= b.y ? -1 : 1) * oy / 2; a.y += d; b.y -= d; }
+        else { var e2 = (a.x <= b.x ? -1 : 1) * ox / 2; a.x += e2; b.x -= e2; }
+      }
+    }
+    if (!movedAny) break;
+  }
+  B.forEach(function (b) { out += '<button ' + b.a + ' style="left:' + b.x + 'px;top:' + b.y + 'px;' + b.st + '">' + b.inner + '</button>'; });
   pinsEl.innerHTML = out;
 }
 pinsEl.addEventListener('click', function (e) {
   var t = e.target.closest('.pin,.clu'); if (!t) return;
-  if (t.dataset.g) { var ws = WINES.filter(pass).filter(function (w) { return w.clu === t.dataset.g; }); zoomTo(bbox(ws), .14); return; }
+  if (t.dataset.g) { var ws = WINES.filter(pass).filter(function (w) { return w.clu === t.dataset.g; });
+    var hasSub = ws.some(function (w) { return w.sub; }); zoomLevel(bbox(ws), hasSub && ws.length > 3 ? 2 : 3); return; }
+  if (t.dataset.k) { var wk = WINES.filter(pass).filter(function (w) { return w.sub && w.sub.key === t.dataset.k; }); zoomLevel(bbox(wk), 3); return; }
   var w = find(t.dataset.l); if (w) select(w, false);
 });
 pinsEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
@@ -343,10 +430,10 @@ function select(w, fly) {
   card.querySelector('.x').onclick = closeCard;
   history.replaceState(null, '', '#vin=' + w.l);
   if (w.xy) {
-    var z = size(), s = Math.max(V.s, fly ? 3 : V.s), right = z.w >= 760 ? 404 : 0, bottom = z.w < 760 ? z.h * .6 : 0;
+    var z = size(), s = Math.max(V.s, L3 * 1.1), right = z.w >= 760 ? 404 : 0, bottom = z.w < 760 ? z.h * .6 : 0;
     var p = [w.xy[0] * s, w.xy[1] * s], t = { s: s, tx: (z.w - right) / 2 - p[0], ty: (z.h - bottom) / 2 - p[1] };
     var cur = scr(w.xy);
-    if (fly || cur[0] > z.w - right - 30 || cur[1] > z.h - bottom - 30 || cur[0] < 30 || cur[1] < 30) setView(t, true); else render();
+    if (fly || V.s < L3 || cur[0] > z.w - right - 30 || cur[1] > z.h - bottom - 30 || cur[0] < 30 || cur[1] < 30) setView(t, true); else render();
   } else render();
 }
 function closeCard() { card.hidden = true; SEL = null; history.replaceState(null, '', location.pathname + location.search); render(); }
