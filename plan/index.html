@@ -97,7 +97,7 @@ function label(z, x, w, y, h) { // upright on wide screens, turned on phones
   return parts.map(function (p, i) { return '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 5 + (i - (parts.length - 1) / 2) * 16) + '" text-anchor="middle" font-size="' + (w < 80 ? 12.5 : w < 120 ? 15.5 : 18) + '" font-weight="700" fill="' + fill + '">' + esc(p) + '</text>'; }).join('');
 }
 function draw() {
-  var HD = narrow.matches ? 250 : 48, H = HD + ROWS * RH + RH / 2 + 8, W = BX + 18 * CW + 12, x = BX;
+  var HD = narrow.matches ? 250 : 48, H = HD + ROWS * RH + RH / 2 + 8, W = BX + 18 * CW + 12, x = BX, RL = narrow.matches ? 62 : 48; // RL = ruler under the rack
   var hot = target ? P.zone(target) : cur, s = '';
   function group(z, body, x0, y0, w0, h0) {
     var on = hot === z.k, n = qty(inZone(z.k));
@@ -132,9 +132,12 @@ function draw() {
       var lit = target && level(target) === seq[i] && P.zone(target) === z.k, dim = target && P.zone(target) === z.k && !lit;
       b += '<circle cx="' + cx + '" cy="' + cy + '" r="10.5" fill="' + z.c + '" stroke="#fff" stroke-width="' + (lit ? 4 : 2) + '"' + (dim ? ' opacity=".3"' : '') + '/>'; i++;
     }
-    s += group(z, b, x + 1, 4, w - 3, H - 8); x += w;
+    s += group(z, b, x + 1, 4, w - 3, H - 8);
+    s += '<path d="M' + (x + 4) + ' ' + (H + 9) + 'h' + (w - 8) + 'm0 -6v12M' + (x + 4) + ' ' + (H + 3) + 'v12" stroke="' + z.c + '" stroke-width="3" fill="none"/><text x="' + (x + w / 2) + '" y="' + (H + RL - 8) + '" text-anchor="middle" font-size="' + (narrow.matches ? 36 : 22) + '" font-weight="700" fill="#1c1719">' + z.cols + '</text>';
+    x += w;
   });
-  $('rack').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="Casier à rouges vu de face, avec à gauche les trois blocs bruns et une caisse en bois posée dessus" font-family="Arial,Helvetica,sans-serif">' + s + '</svg>';
+  s += (narrow.matches ? ['Largeur'] : ['Largeur, en', 'bouteilles']).map(function (t, i) { return '<text x="' + (BX - 10) + '" y="' + (H + (narrow.matches ? RL - 10 : 22 + i * 17)) + '" text-anchor="end" font-size="' + (narrow.matches ? 31 : 14.5) + '" fill="#1c1719">' + t + '</text>'; }).join('');
+  $('rack').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (H + RL) + '" role="group" aria-label="Casier à rouges vu de face, avec à gauche les trois blocs bruns et une caisse en bois posée dessus" font-family="Arial,Helvetica,sans-serif">' + s + '</svg>';
   $('keys').innerHTML = ZONES.concat(inZone('blanc').length ? [P.WHITE] : []).map(function (z) { return '<button data-z="' + z.k + '" aria-pressed="' + (cur === z.k) + '"><i class="dot" style="background:' + z.c + '"></i>' + esc(z.t) + '</button>'; }).join('');
 }
 
@@ -143,9 +146,13 @@ function z0(w) { return w.st === 'ask' && get(P.zone(w)).at; } // blocks have no
 function line(w) {
   return '<a href="../liste/#vin=' + encodeURIComponent(w.l) + '"' + (target === w ? ' aria-current="true"' : '') + '><span>' + esc(w.n) + (/^\d{4}/.test(w.v) ? ' ' + esc(w.v.slice(0, 4)) : '') + (z0(w) ? ' <small>(demander d\u2019abord)</small>' : '') + '</span><span>' + (w.ids.length > 1 ? '× ' + w.ids.length : '') + '</span></a>';
 }
+function width(z) { // where the section starts and ends, counted from the left
+  var a = 1; P.RACK.some(function (q) { if (q === z) return true; a += q.cols; });
+  return z.at ? '' : '<p><b>Largeur : ' + plural(z.cols, 'bouteille') + ' côte à côte</b>, ' + (z.cols > 1 ? 'colonnes ' + a + ' à ' + (a + z.cols - 1) : 'colonne ' + a) + ' en partant de la gauche.</p>';
+}
 function section() {
   var z = get(cur); if (!z) { $('sec').innerHTML = ''; return; }
-  var ws = inZone(z.k).sort(function (a, b) { return a.n.localeCompare(b.n, 'fr'); }), h = '<h2>' + esc(z.t) + '</h2><p>' + (z.at && z.at !== z.t ? esc(z.at) + '. ' : '') + esc(z.what) + ' ' + (ws.length ? plural(ws.length, 'vin') + ', ' + plural(qty(ws), 'bouteille') + '.' : 'Aucune bouteille à montrer pour l\u2019instant.') + '</p><div class="lv">';
+  var ws = inZone(z.k).sort(function (a, b) { return a.n.localeCompare(b.n, 'fr'); }), h = '<h2>' + esc(z.t) + '</h2><p>' + (z.at && z.at !== z.t ? esc(z.at) + '. ' : '') + esc(z.what) + ' ' + (ws.length ? plural(ws.length, 'vin') + ', ' + plural(qty(ws), 'bouteille') + '.' : 'Aucune bouteille à montrer pour l\u2019instant.') + '</p>' + width(z) + '<div class="lv">';
   if (z.at) h += '<div>' + ws.map(line).join('') + '</div>';
   else P.LEVELS.forEach(function (l) {
     var g = ws.filter(function (w) { return level(w) === l.k; });
