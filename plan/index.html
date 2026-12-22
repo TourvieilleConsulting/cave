@@ -148,7 +148,7 @@ function line(w) {
 }
 function width(z) { // where the section starts and ends, counted from the left
   var a = 1; P.RACK.some(function (q) { if (q === z) return true; a += q.cols; });
-  return z.at ? '' : '<p><b>Largeur : ' + plural(z.cols, 'bouteille') + ' côte à côte</b>, ' + (z.cols > 1 ? 'colonnes ' + a + ' à ' + (a + z.cols - 1) : 'colonne ' + a) + ' en partant de la gauche.</p>';
+  return z.at ? '' : '<p><b>Largeur : ' + plural(z.cols, 'bouteille') + (z.cols > 1 ? ' côte à côte' : '') + '</b>, ' + (z.cols > 1 ? 'colonnes ' + a + ' à ' + (a + z.cols - 1) : 'colonne ' + a) + ' en partant de la gauche.</p>';
 }
 function section() {
   var z = get(cur); if (!z) { $('sec').innerHTML = ''; return; }
