@@ -23,8 +23,10 @@ var CavePlace = (function () {
     { k: 'bulle', t: 'Champagne et bulles', s: 'Bulles', c: '#6b4a3a', at: 'Bloc brun du milieu', what: 'Tous les vins pétillants.' },
     { k: 'mag', t: 'Grands formats', s: 'Magnums', c: '#6b4a3a', at: 'Bloc brun du bas', what: 'Les magnums, quelle que soit leur région.' }
   ];
+  /* The wooden box lying on top of the brown blocks (owner, 22/12/2026). */
+  var BOX = { k: 'caisse', t: 'Domaine de Chevalier', s: 'Chevalier', c: '#c79a5b', dark: 1, at: 'Caisse en bois', pos: 'posée sur les blocs bruns', what: 'Toutes les bouteilles du Domaine de Chevalier, posées sur les blocs bruns.' };
   var WHITE = { k: 'blanc', t: 'Casier des blancs', c: '#7d7a4a', at: 'Casier des blancs', what: 'Les blancs secs et les rosés.' };
-  var BY = {}; RACK.concat(BLOCKS, [WHITE]).forEach(function (z) { BY[z.k] = z; });
+  var BY = {}; RACK.concat(BLOCKS, [BOX, WHITE]).forEach(function (z) { BY[z.k] = z; });
   var REG = { 'Bordeaux': 'bdx', 'Bourgogne': 'bou', 'Rhône': 'rho', 'Languedoc': 'lan', 'Sud-Ouest': 'sdo' };
   /* Height inside a section, top to bottom: the more urgent, the higher. */
   var LEVELS = [
@@ -36,6 +38,7 @@ var CavePlace = (function () {
 
   function zone(w) {
     var c = w.col || '', cl = parseFloat(String(w.f || '').replace(',', '.')) || 75;
+    if (/domaine de chevalier/i.test(w.n + ' ' + w.p) && cl <= 100 && !/blanc/i.test(c)) return 'caisse';
     if (cl > 100) return 'mag';
     if (/pétillant|mousseux|champagne/i.test(c)) return 'bulle';
     if (/liqueur|liquoreux|doux|muté/i.test(c)) return 'sweet';
@@ -47,7 +50,7 @@ var CavePlace = (function () {
   function place(w) {
     if (w.st === 'ask' && !SHOW_ASK) return { hidden: true, title: 'Demandez au propriétaire', how: 'Il vous dira où elle se trouve.' };
     var z = BY[zone(w)];
-    if (z.at) return { z: z, title: z.at, how: z.k === 'blanc' ? 'En face du casier à rouges.' : z.t + ', à gauche du casier à rouges.' };
+    if (z.at) return { z: z, title: z.at, how: z.k === 'blanc' ? 'En face du casier à rouges.' : z.t + ', ' + (z.pos || 'à gauche du casier à rouges') + '.' };
     var how = (LEVELS.filter(function (l) { return l.k === w.st; })[0] || LEVELS[1]).h;
     return { z: z, title: 'Casier à rouges, section ' + z.t, how: how + '.' };
   }
@@ -60,9 +63,9 @@ var CavePlace = (function () {
       return '<rect x="' + X + '" y="' + Y + '" width="' + W + '" height="' + H + '" rx="2" fill="' + q.c + '" fill-opacity="' + (on ? 1 : .2) + '"' + (on ? ' stroke="#1c1719" stroke-width="3"' : '') + '/>';
     }
     var a = '', top = '';
-    BLOCKS.forEach(function (q, i) { var s = box(q, 3, 12 + i * 21.5, 25, 19); if (q === z) top = s; else a += s; });
+    [BOX].concat(BLOCKS).forEach(function (q, i) { var s = i ? box(q, 3, -3.5 + i * 20, 25, 18) : box(q, 3, 3, 25, 11); if (q === z) top = s; else a += s; });
     RACK.forEach(function (q) { var W = q.cols * 11.8, s = box(q, x, 3, W - 2, 72); if (q === z) top = s; else a += s; x += W; });
     return h + a + top + '</svg>';
   }
-  return { RACK: RACK, BLOCKS: BLOCKS, WHITE: WHITE, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
+  return { RACK: RACK, BLOCKS: BLOCKS, BOX: BOX, WHITE: WHITE, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
 })();

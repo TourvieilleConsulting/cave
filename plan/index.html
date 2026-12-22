@@ -72,13 +72,13 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 50px}
     <div><h2>Les autres casiers</h2><p>Les blancs sont en face du casier à rouges. Le petit casier aux trous ronds est réservé à la famille.</p></div>
   </div>
 </main>
-<script src="place.js?v=1"></script>
+<script src="place.js?v=2"></script>
 <script>
 (function () {
 'use strict';
 var FEED = 'https://script.google.com/macros/s/AKfycby9JpwuCmz_h6d__eS4Su4_tnIpqTdP1cMlRYYpQgt1BQXYuH2VJbQ3clA27YS61Al_tg/exec?api=wines&callback=CAVE_PLAN_CB';
 var STORE = 'cave-liste-v1'; // last good copy, shared with the list
-var P = CavePlace, ZONES = P.BLOCKS.concat(P.RACK), ALL = [], cur = '', target = null, narrow = matchMedia('(max-width:700px)');
+var P = CavePlace, ZONES = [P.BOX].concat(P.BLOCKS, P.RACK), ALL = [], cur = '', target = null, narrow = matchMedia('(max-width:700px)');
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function plural(n, w) { return n + ' ' + w + (n > 1 ? 's' : ''); }
@@ -105,6 +105,12 @@ function draw() {
       '<rect class="hit" x="' + x0 + '" y="' + y0 + '" width="' + w0 + '" height="' + h0 + '" rx="6" fill="#fff" fill-opacity="0"' + (on ? ' stroke="#1c1719" stroke-width="4"' : '') + '/></g>';
   }
   var bh = (ROWS * RH + RH / 2) / 3;
+  (function (z) { // the wooden box, on top of the blocks
+    var h = narrow.matches ? 84 : HD - 6, y = HD - 2 - h, w = BX - 20, words = narrow.matches ? [z.s] : ['Domaine', 'de Chevalier'];
+    var b = '<rect x="4" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" fill="' + z.c + '"/><path d="M4 ' + (y + h / 2) + 'h' + w + 'M16 ' + y + 'v' + h + 'M' + (w - 8) + ' ' + y + 'v' + h + '" stroke="#8d6531" stroke-width="1.5" opacity=".55"/>';
+    words.forEach(function (t, j) { b += '<text x="' + (4 + w / 2) + '" y="' + (y + h / 2 + 5 + (j - (words.length - 1) / 2) * 16) + '" text-anchor="middle" font-size="' + (narrow.matches ? 21 : 13) + '" font-weight="700" fill="#1c1719">' + t + '</text>'; });
+    s += group(z, b, 4, y, w, h);
+  })(P.BOX);
   P.BLOCKS.forEach(function (z, i) {
     var y = HD + 4 + i * bh, words = narrow.matches ? [z.s] : z.t.split(/ (?=et )/), b = '<rect x="4" y="' + y + '" width="' + (BX - 20) + '" height="' + (bh - 6) + '" rx="12" fill="' + z.c + '"/>';
     b += '<path d="M16 ' + (y + bh * .5 - 3) + 'h' + (BX - 44) + '" stroke="#4d3227" stroke-width="4"/>'; // two shelves, as in the cellar
@@ -128,7 +134,7 @@ function draw() {
     }
     s += group(z, b, x + 1, 4, w - 3, H - 8); x += w;
   });
-  $('rack').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="Casier à rouges vu de face, avec les trois blocs bruns à gauche" font-family="Arial,Helvetica,sans-serif">' + s + '</svg>';
+  $('rack').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="Casier à rouges vu de face, avec à gauche les trois blocs bruns et une caisse en bois posée dessus" font-family="Arial,Helvetica,sans-serif">' + s + '</svg>';
   $('keys').innerHTML = ZONES.concat(inZone('blanc').length ? [P.WHITE] : []).map(function (z) { return '<button data-z="' + z.k + '" aria-pressed="' + (cur === z.k) + '"><i class="dot" style="background:' + z.c + '"></i>' + esc(z.t) + '</button>'; }).join('');
 }
 
