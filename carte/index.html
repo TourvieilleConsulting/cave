@@ -11,6 +11,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 body{display:flex;flex-direction:column;overflow:hidden}
 header{padding:10px 14px 8px;background:#fff;border-bottom:1px solid var(--line);z-index:5}
 h1{margin:0;font-size:20px;color:var(--acc)}
+.sw{float:right;display:flex;border:1px solid var(--line);border-radius:12px;padding:3px;margin-left:12px}
+.sw a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:16px}
+.sw a[aria-current]{background:#5a1129;color:#fff;font-weight:700}.sw svg{width:18px;height:18px}
+@media (max-width:480px){.sw a{padding:0 11px;font-size:15px}}
+.row{clear:both}
 .sub{color:var(--mute);font-size:13px;margin:2px 0 8px}
 .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
 .row::-webkit-scrollbar{display:none}
@@ -65,6 +70,9 @@ h3{font-size:16px;margin:18px 0 8px}
 </head>
 <body>
 <header>
+  <nav class="sw" aria-label="Changer de vue">
+    <a href="../liste/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 4h11M7 10h11M7 16h11M2 4h1.5M2 10h1.5M2 16h1.5"/></svg>Liste</a>
+    <a href="./" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10 18.5S3.5 12 3.5 7.8a6.5 6.5 0 0 1 13 0C16.5 12 10 18.5 10 18.5z"/><circle cx="10" cy="7.8" r="2.2"/></svg>Carte</a></nav>
   <h1>La cave sur la carte</h1>
   <div class="sub" id="sub">Chargement des vins…</div>
   <div class="row" id="zones"></div>
