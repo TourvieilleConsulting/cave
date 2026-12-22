@@ -2,8 +2,9 @@
    change the arrangement here and all three pages follow. */
 var CavePlace = (function () {
   'use strict';
-  /* These pages are public: the place of high-value bottles ("Demander d'abord") stays hidden while this is false. */
-  var SHOW_ASK = false;
+  /* These pages are public. true = the place of high-value bottles ("Demander d'abord") is shown too (owner's choice, 22/12/2026);
+     false = they say to ask the owner and are left off the plan. */
+  var SHOW_ASK = true;
 
   /* Red rack, facing it, left to right. cols = rack columns, out of 18. */
   var RACK = [
@@ -29,8 +30,9 @@ var CavePlace = (function () {
   var LEVELS = [
     { k: 'old', t: 'À boire en premier', h: 'Parmi les plus hautes de la section' },
     { k: 'ready', t: 'Prêtes à boire', h: 'Sous les bouteilles « À boire en premier »' },
-    { k: 'young', t: 'À attendre', h: 'Tout en bas de la section' }
+    { k: 'young', t: 'À attendre', h: 'Vers le bas, sous les bouteilles prêtes' }
   ];
+  if (SHOW_ASK) LEVELS.push({ k: 'ask', t: 'Demander d\u2019abord', h: 'Tout en bas de la section' });
 
   function zone(w) {
     var c = w.col || '', cl = parseFloat(String(w.f || '').replace(',', '.')) || 75;
@@ -46,7 +48,7 @@ var CavePlace = (function () {
     if (w.st === 'ask' && !SHOW_ASK) return { hidden: true, title: 'Demandez au propriétaire', how: 'Il vous dira où elle se trouve.' };
     var z = BY[zone(w)];
     if (z.at) return { z: z, title: z.at, how: z.k === 'blanc' ? 'En face du casier à rouges.' : z.t + ', à gauche du casier à rouges.' };
-    var how = w.st === 'ask' ? 'Tout en bas de la section' : (LEVELS.filter(function (l) { return l.k === w.st; })[0] || LEVELS[1]).h;
+    var how = (LEVELS.filter(function (l) { return l.k === w.st; })[0] || LEVELS[1]).h;
     return { z: z, title: 'Casier à rouges, section ' + z.t, how: how + '.' };
   }
 

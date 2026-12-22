@@ -84,7 +84,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function
 function plural(n, w) { return n + ' ' + w + (n > 1 ? 's' : ''); }
 function qty(ws) { return ws.reduce(function (s, w) { return s + w.ids.length; }, 0); }
 function inZone(k) { return ALL.filter(function (w) { return P.zone(w) === k && !P.place(w).hidden; }); }
-function level(w) { return w.st === 'old' || w.st === 'young' ? w.st : 'ready'; }
+function level(w) { return P.LEVELS.some(function (l) { return l.k === w.st; }) ? w.st : 'ready'; }
 function get(k) { return ZONES.concat([P.WHITE]).filter(function (z) { return z.k === k; })[0]; }
 
 /* ---------- the rack ---------- */
@@ -115,9 +115,9 @@ function draw() {
   P.RACK.forEach(function (z) {
     var w = z.cols * CW, b = '<rect x="' + (x + 1) + '" y="4" width="' + (w - 3) + '" height="' + (HD - 10) + '" rx="6" fill="' + z.c + '"/>' + label(z, x, w, 0, HD - 4);
     b += '<rect x="' + (x + 1) + '" y="' + HD + '" width="' + (w - 3) + '" height="' + (H - HD - 4) + '" fill="#b9623c"/>';
-    // fill from the floor up: to wait, ready, drink first
+    // fill from the floor up: ask first, to wait, ready, drink first
     var ws = inZone(z.k), seq = [];
-    ['young', 'ready', 'old'].forEach(function (l) { ws.forEach(function (q) { if (level(q) === l) q.ids.forEach(function () { seq.push(l); }); }); });
+    ['ask', 'young', 'ready', 'old'].forEach(function (l) { ws.forEach(function (q) { if (level(q) === l) q.ids.forEach(function () { seq.push(l); }); }); });
     var i = 0, col0 = Math.round((x - BX) / CW);
     for (var r = ROWS - 1; r >= 0; r--) for (var c = 0; c < z.cols; c++) {
       var cx = x + c * CW + CW / 2, cy = HD + r * RH + RH / 2 + 2 + ((col0 + c) % 2 ? RH / 2 : 0), dead = col0 + c >= 15 && r < 3; // keep clear of the bulb
@@ -133,8 +133,9 @@ function draw() {
 }
 
 /* ---------- one section and its wines ---------- */
+function z0(w) { return w.st === 'ask' && get(P.zone(w)).at; } // blocks have no height groups, so say it on the line
 function line(w) {
-  return '<a href="../liste/#vin=' + encodeURIComponent(w.l) + '"' + (target === w ? ' aria-current="true"' : '') + '><span>' + esc(w.n) + (/^\d{4}/.test(w.v) ? ' ' + esc(w.v.slice(0, 4)) : '') + '</span><span>' + (w.ids.length > 1 ? '× ' + w.ids.length : '') + '</span></a>';
+  return '<a href="../liste/#vin=' + encodeURIComponent(w.l) + '"' + (target === w ? ' aria-current="true"' : '') + '><span>' + esc(w.n) + (/^\d{4}/.test(w.v) ? ' ' + esc(w.v.slice(0, 4)) : '') + (z0(w) ? ' <small>(demander d\u2019abord)</small>' : '') + '</span><span>' + (w.ids.length > 1 ? '× ' + w.ids.length : '') + '</span></a>';
 }
 function section() {
   var z = get(cur); if (!z) { $('sec').innerHTML = ''; return; }
@@ -150,7 +151,7 @@ function section() {
 function found() {
   var b = $('found'); b.hidden = !target; if (!target) return;
   var p = P.place(target), map = /[#&]de=carte/.test(location.hash);
-  b.innerHTML = '<div><b>' + esc(target.n + (/^\d{4}/.test(target.v) ? ' ' + target.v.slice(0, 4) : '')) + '</b>' + esc(p.title) + '. ' + esc(p.how) + ' N° ' + esc(target.ids.join(', ')) + '.</div>' +
+  b.innerHTML = '<div><b>' + esc(target.n + (/^\d{4}/.test(target.v) ? ' ' + target.v.slice(0, 4) : '')) + '</b>' + esc(p.title) + '. ' + esc(p.how) + ' N° ' + esc(target.ids.join(', ')) + '.' + (target.st === 'ask' ? ' <strong>Demandez avant de l\u2019ouvrir.</strong>' : '') + '</div>' +
     '<a class="back" href="../' + (map ? 'carte' : 'liste') + '/#vin=' + encodeURIComponent(target.l) + '">Retour au vin</a>';
 }
 function all() { found(); draw(); section(); }
