@@ -31,7 +31,7 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 50px}
 #rack svg{display:block;width:100%;height:auto;-webkit-user-select:none;user-select:none}
 #rack .z{cursor:pointer}
 #rack .z:focus-visible{outline:none}#rack .z:focus-visible .hit{stroke:#2E5AAC;stroke-width:4}
-.sides{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin:8px 0 0}
+.sides{display:flex;gap:10px;text-align:center;justify-content:space-between;color:var(--mute);font-size:14px;margin:8px 0 0}
 #keys{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
 #keys button{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 14px;border:1px solid #a89fa3;border-radius:999px;background:#fff}
 #keys button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -62,17 +62,17 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 50px}
 <main>
   <div id="found" hidden></div>
   <div id="rack"></div>
-  <div class="sides"><span>← blocs bruns</span><span>ampoule →</span></div>
+  <div class="sides"><span>← blocs bruns</span><span>rangée du bas laissée vide</span><span>ampoule →</span></div>
   <div id="keys" role="group" aria-label="Sections"></div>
   <div id="sec" aria-live="polite"></div>
   <div class="how">
     <div><h2>La couleur dit la région</h2><p>La pastille sur l'étiquette de col a la couleur de la section. Dans une section, les trous ne sont pas attribués : le dessin montre une zone, pas un trou exact.</p></div>
-    <div><h2>La hauteur dit l'urgence</h2><p>Les bouteilles à boire en premier sont en haut. Plus une bouteille peut attendre, plus elle est bas.</p></div>
+    <div><h2>La hauteur dit l'urgence</h2><p>Les bouteilles à boire en premier sont en haut. Plus une bouteille peut attendre, plus elle est bas. La rangée du bas reste vide, à cause de l'humidité du sol.</p></div>
     <div><h2>Vérifiez le numéro</h2><p>Le numéro sur l'étiquette de col confirme que c'est la bonne bouteille. Une étiquette avec un cadenas : demandez d'abord.</p></div>
     <div><h2>Les autres casiers</h2><p>Les blancs sont en face du casier à rouges. Le petit casier aux trous ronds est réservé à la famille.</p></div>
   </div>
 </main>
-<script src="place.js?v=3"></script>
+<script src="place.js?v=4"></script>
 <script>
 (function () {
 'use strict';
@@ -126,8 +126,8 @@ function draw() {
     ['ask', 'young', 'ready', 'old'].forEach(function (l) { ws.forEach(function (q) { if (level(q) === l) q.ids.forEach(function () { seq.push(l); }); }); });
     var i = 0, col0 = Math.round((x - BX) / CW);
     for (var r = ROWS - 1; r >= 0; r--) for (var c = 0; c < z.cols; c++) {
-      var cx = x + c * CW + CW / 2, cy = HD + r * RH + RH / 2 + 2 + ((col0 + c) % 2 ? RH / 2 : 0), dead = col0 + c >= 15 && r < 3; // keep clear of the bulb
-      b += '<path d="' + hex(cx, cy, CW / 2 - 1.5) + '" fill="#5b2a18" stroke="#d98a5f" stroke-width="2.5"/>';
+      var cx = x + c * CW + CW / 2, cy = HD + r * RH + RH / 2 + 2 + ((col0 + c) % 2 ? RH / 2 : 0), low = r >= ROWS - P.EMPTY, dead = low || col0 + c >= 15 && r < 3; // damp row, and holes next to the bulb
+      b += '<path d="' + hex(cx, cy, CW / 2 - 1.5) + '" fill="' + (low ? '#c98563' : '#5b2a18') + '" stroke="#d98a5f" stroke-width="2.5"/>';
       if (dead || i >= seq.length) continue;
       var lit = target && level(target) === seq[i] && P.zone(target) === z.k, dim = target && P.zone(target) === z.k && !lit;
       b += '<circle cx="' + cx + '" cy="' + cy + '" r="10.5" fill="' + z.c + '" stroke="#fff" stroke-width="' + (lit ? 4 : 2) + '"' + (dim ? ' opacity=".3"' : '') + '/>'; i++;
