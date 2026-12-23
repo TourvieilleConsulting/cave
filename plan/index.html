@@ -73,7 +73,7 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 50px}
     <div><h2>Les autres casiers</h2><p>Les blancs sont en face du casier à rouges. Le petit casier aux trous ronds est réservé à la famille.</p></div>
   </div>
 </main>
-<script src="place.js?v=7"></script>
+<script src="place.js?v=8"></script>
 <script>
 (function () {
 'use strict';
@@ -119,31 +119,53 @@ function draw() {
     words.forEach(function (t, j) { b += '<text x="' + (4 + (BX - 20) / 2) + '" y="' + (y + bh / 2 + 2 + (j - (words.length - 1) / 2) * 20) + '" text-anchor="middle" font-size="' + (narrow.matches ? 22 : 14.5) + '" font-weight="700" fill="#fff">' + esc(t) + '</text>'; });
     s += group(z, b, 4, y, BX - 20, bh - 6);
   });
-  var spill = {}; // bottles that a full section sends to its neighbour
+  // 1. columns of each section, and the bottles in them from the floor up: ask first, to wait, ready, drink first
+  var parts = [], spill = [];
   P.RACK.forEach(function (z) {
-    var w = z.cols * CW, b = '<rect x="' + (x + 1) + '" y="4" width="' + (w - 3) + '" height="' + (HD - 10) + '" rx="6" fill="' + z.c + '"/>' + label(z, x, w, 0, HD - 4);
-    b += '<rect x="' + (x + 1) + '" y="' + HD + '" width="' + (w - 3) + '" height="' + (H - HD - 4) + '" fill="#b9623c"/>';
-    // fill from the floor up: ask first, to wait, ready, drink first
-    var ws = inZone(z.k), seq = [];
-    ['ask', 'young', 'ready', 'old'].forEach(function (l) { ws.forEach(function (q) { if (level(q) === l) q.ids.forEach(function () { seq.push(l); }); }); });
-    var col0 = Math.round((x - BX) / CW), holes = [], put = {};
-    function dead(r, c) { return r >= ROWS - P.EMPTY || col0 + c >= P.COLS - P.BULB.cols && r < P.BULB.rows; } // damp row, and holes next to the bulb
-    for (var r = ROWS - 1; r >= 0; r--) for (var c = 0; c < z.cols; c++) if (!dead(r, c)) holes.push(r + ',' + c);
-    seq.slice(0, holes.length).forEach(function (l, j) { put[holes[j]] = { z: z, l: l }; });
-    if (z.over && seq.length > holes.length) spill[z.over] = seq.slice(holes.length).map(function (l) { return { z: z, l: l }; });
-    (spill[z.k] || []).forEach(function (g) { // top row first, from the left
-      for (var r = 0; r < ROWS; r++) for (var c = 0; c < z.cols; c++) if (!dead(r, c) && !put[r + ',' + c]) { put[r + ',' + c] = g; return; }
+    if (z.on) return;
+    var up = P.RACK.filter(function (q) { return q.on === z.k; })[0], col0 = Math.round((x - BX) / CW), p = { z: z, up: up, x: x, col0: col0, holes: [], put: {} }, seq = [];
+    p.dead = function (r, c) { return r >= ROWS - P.EMPTY || col0 + c >= P.COLS - P.BULB.cols && r < P.BULB.rows; }; // damp row, and holes next to the bulb
+    [z, up].forEach(function (q) {
+      if (!q) return;
+      var ws = inZone(q.k);
+      ['ask', 'young', 'ready', 'old'].forEach(function (l) { ws.forEach(function (v) { if (level(v) === l) v.ids.forEach(function () { seq.push({ z: q, l: l }); }); }); });
+      if (q === z) p.split = ROWS - P.EMPTY - (seq.length ? Math.ceil(seq.length / z.cols) : 8); // first row of the lower section
     });
-    for (r = ROWS - 1; r >= 0; r--) for (c = 0; c < z.cols; c++) {
-      var cx = x + c * CW + CW / 2, cy = HD + r * RH + RH / 2 + 2 + ((col0 + c) % 2 ? RH / 2 : 0), low = r >= ROWS - P.EMPTY, g = put[r + ',' + c];
-      b += '<path d="' + hex(cx, cy, CW / 2 - 1.5) + '" fill="' + (low ? '#c98563' : '#5b2a18') + '" stroke="#d98a5f" stroke-width="2.5"/>';
-      if (!g) continue;
-      var mine = target && P.zone(target) === g.z.k, lit = mine && level(target) === g.l, dim = mine && !lit;
-      b += '<circle cx="' + cx + '" cy="' + cy + '" r="10.5" fill="' + g.z.c + '" stroke="#fff" stroke-width="' + (lit ? 4 : 2) + '"' + (dim ? ' opacity=".3"' : '') + '/>';
+    for (var r = ROWS - 1; r >= 0; r--) for (var c = 0; c < z.cols; c++) if (!p.dead(r, c)) p.holes.push(r + ',' + c);
+    seq.forEach(function (g, i) { if (i < p.holes.length) p.put[p.holes[i]] = g; else if (g.z.over) spill.push(g); });
+    parts.push(p); x += z.cols * CW;
+  });
+  // 2. bottles that a full section sends elsewhere: top row first, from the left
+  spill.forEach(function (g) {
+    var p = parts.filter(function (q) { return q.z.k === g.z.over; })[0];
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < p.z.cols; c++) if (!p.dead(r, c) && !p.put[r + ',' + c]) { p.put[r + ',' + c] = g; return; }
+  });
+  // 3. draw
+  parts.forEach(function (p) {
+    var z = p.z, x = p.x, w = z.cols * CW;
+    function holes(r0, r1) {
+      var b = '';
+      for (var r = r1 - 1; r >= r0; r--) for (var c = 0; c < z.cols; c++) {
+        var cx = x + c * CW + CW / 2, cy = HD + r * RH + RH / 2 + 2 + ((p.col0 + c) % 2 ? RH / 2 : 0), low = r >= ROWS - P.EMPTY, g = p.put[r + ',' + c];
+        b += '<path d="' + hex(cx, cy, CW / 2 - 1.5) + '" fill="' + (low ? '#c98563' : '#5b2a18') + '" stroke="#d98a5f" stroke-width="2.5"/>';
+        if (!g) continue;
+        var mine = target && P.zone(target) === g.z.k, lit = mine && level(target) === g.l, dim = mine && !lit;
+        b += '<circle cx="' + cx + '" cy="' + cy + '" r="10.5" fill="' + g.z.c + '" stroke="#fff" stroke-width="' + (lit ? 4 : 2) + '"' + (dim ? ' opacity=".3"' : '') + '/>';
+      }
+      return b;
     }
-    s += group(z, b, x + 1, 4, w - 3, H - 8);
-    s += '<path d="M' + (x + 4) + ' ' + (H + 9) + 'h' + (w - 8) + 'm0 -6v12M' + (x + 4) + ' ' + (H + 3) + 'v12" stroke="' + z.c + '" stroke-width="3" fill="none"/><text x="' + (x + w / 2) + '" y="' + (H + RL - 8) + '" text-anchor="middle" font-size="' + (narrow.matches ? 36 : 22) + '" font-weight="700" fill="#1c1719">' + z.cols + '</text>';
-    x += w;
+    function back(y0, y1) { return '<rect x="' + (x + 1) + '" y="' + y0 + '" width="' + (w - 3) + '" height="' + (y1 - y0) + '" fill="#b9623c"/>'; }
+    function head(q, y, h) { return '<rect x="' + (x + 1) + '" y="' + y + '" width="' + (w - 3) + '" height="' + h + '" rx="6" fill="' + q.c + '"/>'; }
+    if (!p.up) s += group(z, head(z, 4, HD - 10) + label(z, x, w, 0, HD - 4) + back(HD, H - 4) + holes(0, ROWS), x + 1, 4, w - 3, H - 8);
+    else { // two sections in the same columns, one above the other
+      var fs = narrow.matches ? 27 : 16, y = HD + p.split * RH, name = function (q, y0, h) { return '<text x="' + (x + w / 2) + '" y="' + (y0 + h / 2) + '" text-anchor="middle" dominant-baseline="central" font-size="' + fs + '" font-weight="700" fill="' + (q.dark ? '#1c1719' : '#fff') + '">' + esc(q.s || q.t) + '</text>'; };
+      var h1 = (HD - 12) / 2, d = '', c; // the limit follows the honeycomb: every other column sits half a hole lower
+      for (c = 0; c < z.cols; c++) d += (c ? 'V' : 'M' + (x + 1) + ' ') + (y + 2 + ((p.col0 + c) % 2 ? RH / 2 : 0)) + 'H' + (c === z.cols - 1 ? x + w - 2 : x + (c + 1) * CW);
+      var area = function (end) { return '<path d="' + d + 'V' + end + 'H' + (x + 1) + 'Z" fill="#b9623c"/>'; }, line = '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="4"/>';
+      s += group(p.up, head(p.up, 4, h1) + name(p.up, 4, h1) + area(HD) + holes(0, p.split), x + 1, HD, w - 3, y - HD + RH / 2 + 2);
+      s += group(z, head(z, 6 + h1, h1) + name(z, 6 + h1, h1) + area(H - 4) + holes(p.split, ROWS) + line, x + 1, y, w - 3, H - 4 - y);
+    }
+    s += '<path d="M' + (x + 4) + ' ' + (H + 9) + 'h' + (w - 8) + 'm0 -6v12M' + (x + 4) + ' ' + (H + 3) + 'v12" stroke="' + (p.up || z).c + '" stroke-width="3" fill="none"/><text x="' + (x + w / 2) + '" y="' + (H + RL - 8) + '" text-anchor="middle" font-size="' + (narrow.matches ? 36 : 22) + '" font-weight="700" fill="#1c1719">' + z.cols + '</text>';
   });
   s += (narrow.matches ? ['Largeur'] : ['Largeur, en', 'bouteilles']).map(function (t, i) { return '<text x="' + (BX - 10) + '" y="' + (H + (narrow.matches ? RL - 10 : 22 + i * 17)) + '" text-anchor="end" font-size="' + (narrow.matches ? 31 : 14.5) + '" fill="#1c1719">' + t + '</text>'; }).join('');
   $('rack').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (H + RL) + '" role="group" aria-label="Casier à rouges vu de face, avec à gauche les trois blocs bruns et une caisse en bois posée dessus" font-family="Arial,Helvetica,sans-serif">' + s + '</svg>';
@@ -156,8 +178,8 @@ function line(w) {
   return '<a href="../liste/#vin=' + encodeURIComponent(w.l) + '"' + (target === w ? ' aria-current="true"' : '') + '><span>' + esc(w.n) + (/^\d{4}/.test(w.v) ? ' ' + esc(w.v.slice(0, 4)) : '') + (z0(w) ? ' <small>(demander d\u2019abord)</small>' : '') + '</span><span>' + (w.ids.length > 1 ? '× ' + w.ids.length : '') + '</span></a>';
 }
 function width(z) { // where the section starts and ends, counted from the left
-  var a = 1; P.RACK.some(function (q) { if (q === z) return true; a += q.cols; });
-  return z.at ? '' : '<p><b>Largeur : ' + plural(z.cols, 'bouteille') + (z.cols > 1 ? ' côte à côte' : '') + '</b>, ' + (z.cols > 1 ? 'colonnes ' + a + ' à ' + (a + z.cols - 1) : 'colonne ' + a) + ' en partant de la gauche.' + (z.over ? ' Section pleine\u00a0? La suite est ' + z.overAt + '.' : '') + '</p>';
+  var a = 1; P.RACK.some(function (q) { if (q.k === (z.on || z.k)) return true; a += q.cols; });
+  return z.at ? '' : '<p><b>Largeur : ' + plural(z.cols, 'bouteille') + (z.cols > 1 ? ' côte à côte' : '') + '</b>, ' + (z.cols > 1 ? 'colonnes ' + a + ' à ' + (a + z.cols - 1) : 'colonne ' + a) + ' en partant de la gauche.' + (z.at2 ? ' ' + z.at2 + '.' : '') + (z.over ? ' Section pleine\u00a0? La suite est ' + z.overAt + '.' : '') + '</p>';
 }
 function section() {
   var z = get(cur); if (!z) { $('sec').innerHTML = ''; return; }
