@@ -89,7 +89,7 @@ function level(w) { return P.LEVELS.some(function (l) { return l.k === w.st; }) 
 function get(k) { return ZONES.concat([P.WHITE]).filter(function (z) { return z.k === k; })[0]; }
 
 /* ---------- the rack ---------- */
-var CW = 60, RH = 29, ROWS = 14, BX = 132; // column width, row height, width of the brown blocks
+var CW = 60, RH = 26, ROWS = 16, BX = 132; // column width, row height, width of the brown blocks
 function hex(cx, cy, r) { var a = r * .5, b = RH / 2 - 1; return 'M' + (cx - r) + ' ' + cy + 'L' + (cx - a) + ' ' + (cy - b) + 'H' + (cx + a) + 'L' + (cx + r) + ' ' + cy + 'L' + (cx + a) + ' ' + (cy + b) + 'H' + (cx - a) + 'Z'; }
 function label(z, x, w, y, h) { // upright on wide screens, turned on phones
   var fill = z.dark ? '#1c1719' : '#fff', t = z.s || z.t;
