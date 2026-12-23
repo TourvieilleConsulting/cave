@@ -140,6 +140,7 @@ GEO.subs.forEach(function (d) { // Italian wine regions: filled in shades of gre
   var p = el('path', { d: d.d, fill: d.col, 'fill-opacity': .8, stroke: '#fff', 'stroke-width': .6, 'vector-effect': 'non-scaling-stroke' }, gR);
   p.style.cursor = 'pointer'; p.dataset.r = d.r;
   p.addEventListener('click', function () { if (!moved && V.s < L2) zoomLevel(d.b, 2); });
+});
 GEO.subs.forEach(function (d) {
   d.el = el('path', { d: d.d, fill: 'rgba(255,255,255,.10)', stroke: '#fff', 'stroke-width': 2.2, 'vector-effect': 'non-scaling-stroke' }, gS);
   d.el.style.cursor = 'pointer';
