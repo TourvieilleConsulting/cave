@@ -25,7 +25,8 @@ h1{font:500 46px/1 var(--serif);margin:0}
 .sw{display:flex;border:1px solid rgba(255,255,255,.6);border-radius:12px;padding:3px;align-self:center}
 .sw a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:9px;color:#fff;text-decoration:none;font-size:17px}
 .sw a[aria-current]{background:#fff;color:var(--wine);font-weight:700}.sw svg{width:19px;height:19px}
-.occ{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.add{justify-self:end;display:flex;align-items:center;gap:8px;min-height:44px;color:#fff;font-size:16px;white-space:nowrap;text-underline-offset:4px}.add svg{width:16px;height:16px}
+.occ{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .occ button{border:1px solid rgba(255,255,255,.45);background:none;color:#fff;border-radius:999px;min-height:44px;padding:0 18px}
 .occ button[aria-pressed=true]{background:#fff;color:var(--wine);border-color:#fff;font-weight:700}
 
@@ -128,7 +129,7 @@ dt{color:var(--mute)}dd{margin:0}
 }
 @media(max-width:700px){
   h1{font-size:36px}.top,.bar,section{padding-left:16px;padding-right:16px}
-  .top{grid-template-columns:1fr}.sw{justify-self:start;margin-top:12px}
+  .top{grid-template-columns:1fr}.sw,.add{justify-self:start}.sw{margin-top:12px}
   .bar{position:static}.bar label{flex:1 1 100%}.bar label span{display:none}select{width:100%}.view{display:none}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .line{grid-template-columns:58px minmax(0,1fr)}.line>:nth-child(n+3){display:none}
@@ -159,6 +160,8 @@ dt{color:var(--mute)}dd{margin:0}
     <a href="../carte/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10 18.5S3.5 12 3.5 7.8a6.5 6.5 0 0 1 13 0C16.5 12 10 18.5 10 18.5z"/><circle cx="10" cy="7.8" r="2.2"/></svg>Carte</a>
     <a href="../plan/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h16v14H2zM7.3 3v14M12.6 3v14M2 10h16"/></svg>Cave</a></nav>
   <div class="occ" id="occ" role="group" aria-label="Pour quelle occasion"></div>
+  <!-- family page: it asks for a code itself; never put the code here, this site is public -->
+  <a class="add" href="https://script.google.com/macros/s/AKfycby9JpwuCmz_h6d__eS4Su4_tnIpqTdP1cMlRYYpQgt1BQXYuH2VJbQ3clA27YS61Al_tg/exec?p=ajout" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>Ajouter une bouteille</a>
 </header>
 <div id="warn" hidden><span id="warnt"></span><button id="retry">Réessayer</button></div>
 <div class="bar">
