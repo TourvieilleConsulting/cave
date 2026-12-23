@@ -90,8 +90,8 @@ h3{font-size:16px;margin:18px 0 8px}
   <div id="hint">Touchez une région, puis une sous-région, puis un vin. Glisser pour déplacer, pincer ou + / − pour zoomer.</div>
 </div>
 <aside id="card" hidden></aside>
-<script src="geo.js?v=4"></script>
-<script src="locate.js?v=4"></script>
+<script src="geo.js?v=6"></script>
+<script src="locate.js?v=6"></script>
 <script src="../plan/place.js?v=5"></script>
 <script>
 (function () {
@@ -129,12 +129,17 @@ GEO.countries.forEach(function (c) {
   var fill = c.iso === 'FR' ? '#efeae1' : c.iso === 'IT' ? mix(ITA, .78) : WINE_COUNTRIES[c.iso] ? mix(ETR, .84) : '#f5f2ec';
   var cp = el('path', { d: c.d, fill: fill, stroke: '#bdb5a8', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }, gC); cp.dataset.c = c.n;
 });
-var REGCOL = function (n) { return COL[n] || BLUE; };
+var REGCOL = function (n) { return n === 'Italie' ? ITA : COL[n] || BLUE; };
 GEO.regions.forEach(function (r) {
   var p = el('path', { d: r.d, fill: REGCOL(r.n), 'fill-opacity': .82, stroke: '#fff', 'stroke-width': .6, 'vector-effect': 'non-scaling-stroke' }, gR);
   p.style.cursor = 'pointer'; p.dataset.r = r.n;
   p.addEventListener('click', function (ev) { if (!moved && V.s < L2) zoomLevel(r.b, 2); });
 });
+GEO.subs.forEach(function (d) { // Italian wine regions: filled in shades of green
+  if (!d.col) return;
+  var p = el('path', { d: d.d, fill: d.col, 'fill-opacity': .8, stroke: '#fff', 'stroke-width': .6, 'vector-effect': 'non-scaling-stroke' }, gR);
+  p.style.cursor = 'pointer'; p.dataset.r = d.r;
+  p.addEventListener('click', function () { if (!moved && V.s < L2) zoomLevel(d.b, 2); });
 GEO.subs.forEach(function (d) {
   d.el = el('path', { d: d.d, fill: 'rgba(255,255,255,.10)', stroke: '#fff', 'stroke-width': 2.2, 'vector-effect': 'non-scaling-stroke' }, gS);
   d.el.style.cursor = 'pointer';
@@ -386,9 +391,13 @@ function render() {
       html += '<div class="lab app" style="left:' + p[0] + 'px;top:' + p[1] + 'px;color:#5d6168">' + esc(d.n) + '</div>';
     });
   }
-  if (s >= L3) GEO.detail.forEach(function (d) {
+  var placed = [];
+  if (s >= L3) GEO.detail.slice().reverse().forEach(function (d) {
     var p = scr(d.c); if (!inView(p)) return;
     var pxArea = d.a * s * s; if (pxArea < 1800) return;
+    var w = d.n.length * 3.6 + 6;
+    for (var q = 0; q < placed.length; q++) if (Math.abs(placed[q][0] - p[0]) < w + placed[q][2] && Math.abs(placed[q][1] - p[1]) < 15) return;
+    placed.push([p[0], p[1], w]);
     html += '<div class="lab app" style="left:' + p[0] + 'px;top:' + p[1] + 'px">' + esc(d.n) + '</div>';
   });
   if (s > 0.55) GEO.cities.forEach(function (c) {

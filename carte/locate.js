@@ -9,15 +9,15 @@
   function make(GEO) {
     var GENERIC = GEO.generic;
     var placeKeys = Object.keys(GEO.places).sort(function (a, b) { return b.length - a.length; });
+    var areaKeys = Object.keys(GEO.areas || {}).sort(function (a, b) { return b.length - a.length; });
     var appKeys = Object.keys(GEO.apps).filter(function (k) { return k.length >= 4; }).sort(function (a, b) { return b.length - a.length; });
     var REGALIAS = { 'cognac charentes': 'Charentes', 'rhone': 'Rhône' };
-    function findPlace(s) {
-      for (var i = 0; i < placeKeys.length; i++) {
-        var k = placeKeys[i];
-        if ((' ' + s).indexOf(' ' + k) >= 0) return GEO.places[k];
-      }
+    function findIn(keys, table, s) {
+      for (var i = 0; i < keys.length; i++) { var k = keys[i]; if ((' ' + s).indexOf(' ' + k) >= 0) return table[k]; }
       return null;
     }
+    function findPlace(s) { return findIn(placeKeys, GEO.places, s); }
+    function findArea(s) { return findIn(areaKeys, GEO.areas || {}, s); }
     return function locate(w) {
       var a = norm(w.a), r = norm(w.r), p = norm(w.p), c = norm(w.c);
       var all = a + ' ' + r + ' ' + c;
@@ -28,11 +28,11 @@
       for (var i = 0; i < appKeys.length; i++) {
         var k = appKeys[i];
         if (sa.indexOf(' ' + k + ' ') >= 0) {
-          if (k in GENERIC) { if (GENERIC[k]) return { xy: GENERIC[k], how: 'région' }; break; }
+          if (k in GENERIC) { var pp = findPlace(p); if (pp) return { xy: pp, how: 'lieu' }; if (GENERIC[k]) return { xy: GENERIC[k], how: 'région' }; break; }
           return { xy: GEO.apps[k], how: 'appellation' };
         }
       }
-      hit = findPlace(r) || findPlace(p);
+      hit = findArea(a) || findPlace(r) || findArea(r) || findPlace(p);
       if (hit) return { xy: hit, how: 'lieu' };
       var rn = REGALIAS[r] || w.r;
       for (var j = 0; j < GEO.regions.length; j++) if (norm(GEO.regions[j].n) === norm(rn)) return { xy: GEO.regions[j].c, how: 'région' };
