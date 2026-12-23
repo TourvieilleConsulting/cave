@@ -73,7 +73,7 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 50px}
     <div><h2>Les autres casiers</h2><p>Les blancs sont en face du casier à rouges. Le petit casier aux trous ronds est réservé à la famille.</p></div>
   </div>
 </main>
-<script src="place.js?v=6"></script>
+<script src="place.js?v=7"></script>
 <script>
 (function () {
 'use strict';
@@ -119,19 +119,27 @@ function draw() {
     words.forEach(function (t, j) { b += '<text x="' + (4 + (BX - 20) / 2) + '" y="' + (y + bh / 2 + 2 + (j - (words.length - 1) / 2) * 20) + '" text-anchor="middle" font-size="' + (narrow.matches ? 22 : 14.5) + '" font-weight="700" fill="#fff">' + esc(t) + '</text>'; });
     s += group(z, b, 4, y, BX - 20, bh - 6);
   });
+  var spill = {}; // bottles that a full section sends to its neighbour
   P.RACK.forEach(function (z) {
     var w = z.cols * CW, b = '<rect x="' + (x + 1) + '" y="4" width="' + (w - 3) + '" height="' + (HD - 10) + '" rx="6" fill="' + z.c + '"/>' + label(z, x, w, 0, HD - 4);
     b += '<rect x="' + (x + 1) + '" y="' + HD + '" width="' + (w - 3) + '" height="' + (H - HD - 4) + '" fill="#b9623c"/>';
     // fill from the floor up: ask first, to wait, ready, drink first
     var ws = inZone(z.k), seq = [];
     ['ask', 'young', 'ready', 'old'].forEach(function (l) { ws.forEach(function (q) { if (level(q) === l) q.ids.forEach(function () { seq.push(l); }); }); });
-    var i = 0, col0 = Math.round((x - BX) / CW);
-    for (var r = ROWS - 1; r >= 0; r--) for (var c = 0; c < z.cols; c++) {
-      var cx = x + c * CW + CW / 2, cy = HD + r * RH + RH / 2 + 2 + ((col0 + c) % 2 ? RH / 2 : 0), low = r >= ROWS - P.EMPTY, dead = low || col0 + c >= P.COLS - P.BULB.cols && r < P.BULB.rows; // damp row, and holes next to the bulb
+    var col0 = Math.round((x - BX) / CW), holes = [], put = {};
+    function dead(r, c) { return r >= ROWS - P.EMPTY || col0 + c >= P.COLS - P.BULB.cols && r < P.BULB.rows; } // damp row, and holes next to the bulb
+    for (var r = ROWS - 1; r >= 0; r--) for (var c = 0; c < z.cols; c++) if (!dead(r, c)) holes.push(r + ',' + c);
+    seq.slice(0, holes.length).forEach(function (l, j) { put[holes[j]] = { z: z, l: l }; });
+    if (z.over && seq.length > holes.length) spill[z.over] = seq.slice(holes.length).map(function (l) { return { z: z, l: l }; });
+    (spill[z.k] || []).forEach(function (g) { // top row first, from the left
+      for (var r = 0; r < ROWS; r++) for (var c = 0; c < z.cols; c++) if (!dead(r, c) && !put[r + ',' + c]) { put[r + ',' + c] = g; return; }
+    });
+    for (r = ROWS - 1; r >= 0; r--) for (c = 0; c < z.cols; c++) {
+      var cx = x + c * CW + CW / 2, cy = HD + r * RH + RH / 2 + 2 + ((col0 + c) % 2 ? RH / 2 : 0), low = r >= ROWS - P.EMPTY, g = put[r + ',' + c];
       b += '<path d="' + hex(cx, cy, CW / 2 - 1.5) + '" fill="' + (low ? '#c98563' : '#5b2a18') + '" stroke="#d98a5f" stroke-width="2.5"/>';
-      if (dead || i >= seq.length) continue;
-      var lit = target && level(target) === seq[i] && P.zone(target) === z.k, dim = target && P.zone(target) === z.k && !lit;
-      b += '<circle cx="' + cx + '" cy="' + cy + '" r="10.5" fill="' + z.c + '" stroke="#fff" stroke-width="' + (lit ? 4 : 2) + '"' + (dim ? ' opacity=".3"' : '') + '/>'; i++;
+      if (!g) continue;
+      var mine = target && P.zone(target) === g.z.k, lit = mine && level(target) === g.l, dim = mine && !lit;
+      b += '<circle cx="' + cx + '" cy="' + cy + '" r="10.5" fill="' + g.z.c + '" stroke="#fff" stroke-width="' + (lit ? 4 : 2) + '"' + (dim ? ' opacity=".3"' : '') + '/>';
     }
     s += group(z, b, x + 1, 4, w - 3, H - 8);
     s += '<path d="M' + (x + 4) + ' ' + (H + 9) + 'h' + (w - 8) + 'm0 -6v12M' + (x + 4) + ' ' + (H + 3) + 'v12" stroke="' + z.c + '" stroke-width="3" fill="none"/><text x="' + (x + w / 2) + '" y="' + (H + RL - 8) + '" text-anchor="middle" font-size="' + (narrow.matches ? 36 : 22) + '" font-weight="700" fill="#1c1719">' + z.cols + '</text>';
@@ -149,7 +157,7 @@ function line(w) {
 }
 function width(z) { // where the section starts and ends, counted from the left
   var a = 1; P.RACK.some(function (q) { if (q === z) return true; a += q.cols; });
-  return z.at ? '' : '<p><b>Largeur : ' + plural(z.cols, 'bouteille') + (z.cols > 1 ? ' côte à côte' : '') + '</b>, ' + (z.cols > 1 ? 'colonnes ' + a + ' à ' + (a + z.cols - 1) : 'colonne ' + a) + ' en partant de la gauche.</p>';
+  return z.at ? '' : '<p><b>Largeur : ' + plural(z.cols, 'bouteille') + (z.cols > 1 ? ' côte à côte' : '') + '</b>, ' + (z.cols > 1 ? 'colonnes ' + a + ' à ' + (a + z.cols - 1) : 'colonne ' + a) + ' en partant de la gauche.' + (z.over ? ' Section pleine\u00a0? La suite est ' + z.overAt + '.' : '') + '</p>';
 }
 function section() {
   var z = get(cur); if (!z) { $('sec').innerHTML = ''; return; }

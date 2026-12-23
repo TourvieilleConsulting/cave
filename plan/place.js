@@ -9,10 +9,11 @@ var CavePlace = (function () {
   /* Rows kept empty at the bottom of the red rack: damp from the ground (owner, 22/12/2026). */
   var EMPTY = 1;
 
+  /* over = where a section's extra bottles go when it is full: top of that neighbouring section. */
   /* Red rack, facing it, left to right. cols = rack columns; the rack has 15 (counted by the owner, 23/12/2026). */
   var RACK = [
     { k: 'bdx', t: 'Bordeaux', c: '#8c2341', cols: 4, what: 'Tous les bordeaux rouges, sauf le Domaine de Chevalier (caisse en bois).' },
-    { k: 'bou', t: 'Bourgogne', two: ['Bour-', 'gogne'], c: '#d0607a', cols: 1, what: 'Tous les bourgognes rouges.' },
+    { k: 'bou', t: 'Bourgogne', two: ['Bour-', 'gogne'], c: '#d0607a', cols: 1, over: 'rho', overAt: 'en haut de la section Rhône, juste à droite', what: 'Tous les bourgognes rouges.' },
     { k: 'rho', t: 'Rhône', c: '#d9822b', cols: 3, what: 'Toute la vallée du Rhône.' },
     { k: 'lan', t: 'Languedoc', c: '#c9a227', dark: 1, cols: 2, what: 'Tous les vins du Languedoc.' },
     { k: 'sdo', t: 'Sud-Ouest', c: '#2a8f7f', cols: 1, what: 'Cahors, Gaillac, Gascogne, Buzet et leurs voisins.' },
@@ -58,7 +59,7 @@ var CavePlace = (function () {
     var z = BY[zone(w)];
     if (z.at) return { z: z, title: z.at, how: z.k === 'blanc' ? 'En face du casier à rouges.' : z.t + ', ' + (z.pos || 'à gauche du casier à rouges') + '.' };
     var how = (LEVELS.filter(function (l) { return l.k === w.st; })[0] || LEVELS[1]).h;
-    return { z: z, title: 'Casier à rouges, section ' + z.t, how: how + '.' };
+    return { z: z, title: 'Casier à rouges, section ' + z.t, how: how + '.' + (z.over ? ' Pas là\u00a0? Regardez ' + z.overAt + '.' : '') };
   }
 
   /* Small drawing of the rack with one place lit up. */
