@@ -9,17 +9,20 @@ var CavePlace = (function () {
   /* Rows kept empty at the bottom of the red rack: damp from the ground (owner, 22/12/2026). */
   var EMPTY = 1;
 
-  /* Red rack, facing it, left to right. cols = rack columns, out of 18. */
+  /* Red rack, facing it, left to right. cols = rack columns; the rack has 15 (counted by the owner, 23/12/2026). */
   var RACK = [
-    { k: 'bdx', t: 'Bordeaux', c: '#8c2341', cols: 5, what: 'Tous les bordeaux rouges, sauf le Domaine de Chevalier (caisse en bois).' },
-    { k: 'bou', t: 'Bourgogne', c: '#d0607a', cols: 2, what: 'Tous les bourgognes rouges.' },
+    { k: 'bdx', t: 'Bordeaux', c: '#8c2341', cols: 4, what: 'Tous les bordeaux rouges, sauf le Domaine de Chevalier (caisse en bois).' },
+    { k: 'bou', t: 'Bourgogne', two: ['Bour-', 'gogne'], c: '#d0607a', cols: 1, what: 'Tous les bourgognes rouges.' },
     { k: 'rho', t: 'Rhône', c: '#d9822b', cols: 3, what: 'Toute la vallée du Rhône.' },
     { k: 'lan', t: 'Languedoc', c: '#c9a227', dark: 1, cols: 2, what: 'Tous les vins du Languedoc.' },
     { k: 'sdo', t: 'Sud-Ouest', c: '#2a8f7f', cols: 1, what: 'Cahors, Gaillac, Gascogne, Buzet et leurs voisins.' },
     { k: 'afr', t: 'Autres régions de France', s: 'Autres France', c: '#2E5AAC', cols: 1, what: 'Beaujolais, Loire, Alsace, Savoie, Provence.' },
     { k: 'ita', t: 'Italie', c: '#6aa84f', dark: 1, cols: 2, what: 'Toutes les régions d\u2019Italie.' },
-    { k: 'etr', t: 'Étranger', c: '#7a5aa8', cols: 2, what: 'Tous les autres pays : Suisse, Hongrie, Portugal, Australie, Israël.' }
+    { k: 'etr', t: 'Étranger', c: '#7a5aa8', cols: 1, what: 'Tous les autres pays : Suisse, Hongrie, Portugal, Australie, Israël.' }
   ];
+  var COLS = RACK.reduce(function (n, q) { return n + q.cols; }, 0);
+  /* Holes left empty next to the bulb, top right: columns counted from the right, rows from the top. */
+  var BULB = { cols: 3, rows: 3 };
   /* The three brown blocks to the left of the red rack, top to bottom. */
   var BLOCKS = [
     { k: 'sweet', t: 'Doux et liquoreux', s: 'Doux', c: '#6b4a3a', at: 'Bloc brun du haut', what: 'Sauternes, Tokaji, vin santo, porto, pineau, banyuls.' },
@@ -67,8 +70,8 @@ var CavePlace = (function () {
     }
     var a = '', top = '';
     [BOX].concat(BLOCKS).forEach(function (q, i) { var s = i ? box(q, 3, -3.5 + i * 20, 25, 18) : box(q, 3, 3, 25, 11); if (q === z) top = s; else a += s; });
-    RACK.forEach(function (q) { var W = q.cols * 11.8, s = box(q, x, 3, W - 2, 72); if (q === z) top = s; else a += s; x += W; });
+    RACK.forEach(function (q) { var W = q.cols * 212 / COLS, s = box(q, x, 3, W - 2, 72); if (q === z) top = s; else a += s; x += W; });
     return h + a + top + '</svg>';
   }
-  return { EMPTY: EMPTY, RACK: RACK, BLOCKS: BLOCKS, BOX: BOX, WHITE: WHITE, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
+  return { EMPTY: EMPTY, COLS: COLS, BULB: BULB, RACK: RACK, BLOCKS: BLOCKS, BOX: BOX, WHITE: WHITE, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
 })();
