@@ -90,7 +90,7 @@ h3{font-size:16px;margin:18px 0 8px}
   <div id="hint">Touchez une région, puis une sous-région, puis un vin. Glisser pour déplacer, pincer ou + / − pour zoomer.</div>
 </div>
 <aside id="card" hidden></aside>
-<script src="geo.js?v=6"></script>
+<script src="geo.js?v=7"></script>
 <script src="locate.js?v=6"></script>
 <script src="../plan/place.js?v=5"></script>
 <script>
@@ -126,10 +126,11 @@ var world = document.getElementById('world'), mapEl = document.getElementById('m
 var gC = el('g', {}, world), gR = el('g', {}, world), gS = el('g', {}, world), gD = el('g', {}, world);
 var L2 = 0.9, L3 = 4.5; // zoom levels: regions < L2 <= sub-regions < L3 <= wines
 GEO.countries.forEach(function (c) {
-  var fill = c.iso === 'FR' ? '#efeae1' : c.iso === 'IT' ? mix(ITA, .78) : WINE_COUNTRIES[c.iso] ? mix(ETR, .84) : '#f5f2ec';
+  var fill = c.iso === 'FR' ? '#efeae1' : c.iso === 'IT' ? '#efeae1' : WINE_COUNTRIES[c.iso] ? mix(ETR, .84) : '#f5f2ec';
   var cp = el('path', { d: c.d, fill: fill, stroke: '#bdb5a8', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }, gC); cp.dataset.c = c.n;
 });
-var REGCOL = function (n) { return n === 'Italie' ? ITA : COL[n] || BLUE; };
+var ITCOL = {}; GEO.regions.forEach(function (r) { if (r.it) ITCOL[r.n] = r.col; });
+var REGCOL = function (n) { return n === 'Italie' ? ITA : ITCOL[n] || COL[n] || BLUE; };
 GEO.regions.forEach(function (r) {
   var p = el('path', { d: r.d, fill: REGCOL(r.n), 'fill-opacity': .82, stroke: '#fff', 'stroke-width': .6, 'vector-effect': 'non-scaling-stroke' }, gR);
   p.style.cursor = 'pointer'; p.dataset.r = r.n;
@@ -287,6 +288,7 @@ window.CAVE_CB = function (data) {
   (data.wines || []).forEach(function (w) {
     var L = locate(w); w.colour = colourOf(w); w.group = groupOf(w); w.clu = clusterOf(w);
     if (L) w.sub = subOf(w, L.xy);
+    if (w.sub && w.sub.r) w.clu = w.sub.r; // Italian wines: bubble per Italian wine region
     if (L) { w.xy = L.xy; w.how = L.how; WINES.push(w); } else OFF.push(w);
   });
   var n = WINES.length + OFF.length, b = 0;
@@ -304,6 +306,15 @@ function inRing(pt, ring) {
   return ins;
 }
 function subOf(w, xy) {
+  var it = w.c === 'Italie';
+  if (it) {
+    var bi = null, bdi = 1e9;
+    GEO.subs.forEach(function (sd) { if (!sd.it) return;
+      if (sd.k.some(function (r) { return inRing(xy, r); })) { bi = sd; bdi = 0; return; }
+      if (bdi === 0) return; var d = 1e9; sd.k.forEach(function (r) { r.forEach(function (q) { d = Math.min(d, Math.hypot(q[0] - xy[0], q[1] - xy[1])); }); });
+      if (d < bdi) { bdi = d; bi = sd; } });
+    return bi && bdi < 60 ? { n: bi.n, key: bi.r + '|' + bi.n, s: bi, r: bi.r } : null;
+  }
   if (w.c && w.c !== 'France') { var n = String(w.r || '').replace(/\s*\(.*\)\s*$/, ''); return n ? { n: n, key: w.c + '|' + n } : null; }
   var cands = GEO.subs.filter(function (s) { return s.r === w.r; }), best = null, bd = 1e9;
   for (var i = 0; i < cands.length; i++) {
@@ -414,8 +425,8 @@ function render() {
     show.forEach(function (w) { (groups[w.clu] = groups[w.clu] || []).push(w); });
     for (var g in groups) {
       var ws = groups[g], cx = 0, cy = 0; ws.forEach(function (w) { cx += w.xy[0]; cy += w.xy[1]; });
-      var p = scr([cx / ws.length, cy / ws.length]), c = ws[0].colour;
-      var big = COL[g] || g === 'Italie';
+      var p = scr([cx / ws.length, cy / ws.length]), c = ITCOL[g] || ws[0].colour;
+      var big = COL[g] || ITCOL[g] || g === 'Italie';
       var txt = small || !big ? '' : (g === 'Rhône' ? 'Vallée du Rhône' : g);
       B.push({ x: p[0], y: p[1], w: txt ? txt.length * 8 + 44 : 36, h: 34, a: 'class="clu' + (txt ? '' : ' sm') + '" data-g="' + esc(g) + '" aria-label="' + esc(g + ', ' + ws.length + ' vins') + '"',
         st: 'background:' + c + (DARK[c] ? ';color:#1b1d21' : ''), inner: (txt ? esc(txt) + ' ' : '') + '<b>' + ws.length + '</b>' });
@@ -424,7 +435,7 @@ function render() {
     var subs = {}, loose = [];
     show.forEach(function (w) { if (w.sub) (subs[w.sub.key] = subs[w.sub.key] || []).push(w); else loose.push(w); });
     for (var k in subs) {
-      var ws = subs[k], c = ws[0].colour, cx = 0, cy = 0;
+      var ws = subs[k], c = (ws[0].sub.r && ITCOL[ws[0].sub.r]) || ws[0].colour, cx = 0, cy = 0;
       ws.forEach(function (w) { cx += w.xy[0]; cy += w.xy[1]; });
       var p = scr([cx / ws.length, cy / ws.length]);
       B.push({ x: p[0], y: p[1], w: ws[0].sub.n.length * 7.2 + 44, h: 32, a: 'class="clu" data-k="' + esc(k) + '"',
