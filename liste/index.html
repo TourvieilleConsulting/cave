@@ -76,6 +76,7 @@ section>h2 small{font:15px Arial,Helvetica,sans-serif;color:#4c4448}
 .s{display:flex;align-items:center;gap:6px;margin-top:7px!important;color:var(--ink)!important}
 .s svg{width:17px;height:17px;flex:none}
 .card .ow{margin-top:3px}
+.card .av{margin-top:5px;font-style:italic;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .card .et{margin-top:5px;font-size:15px}.line .et{display:block;font-size:14px;margin-top:2px}.info .et{margin:10px 0 0;font-size:20px}
 
 .rows{margin-top:10px}
@@ -190,7 +191,7 @@ dt{color:var(--mute)}dd{margin:0}
 <footer>Les notes de dégustation décrivent le style habituel de l'appellation et du millésime, pas une dégustation de la bouteille. La liste suit l'inventaire : une bouteille ouverte disparaît quelques minutes après avoir été signalée.</footer>
 <dialog id="dlg" aria-labelledby="dn"></dialog>
 
-<script src="../plan/place.js?v=10"></script>
+<script src="../plan/place.js?v=11"></script>
 <script>
 (function () {
 'use strict';
@@ -210,7 +211,7 @@ var ICON = {
   old: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="8" aria-hidden="true"><circle cx="50" cy="52" r="30"/><path d="M50 52V32M50 52l14 10M28 82l-8 12M72 82l8 12"/><path d="M8 28a18 18 0 0 1 22-20M92 28A18 18 0 0 0 70 8" stroke-width="10"/></svg>',
   ask: '<svg viewBox="0 0 100 100" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M28 44V30a22 22 0 0 1 44 0v14h-9V30a13 13 0 0 0-26 0v14z"/><path d="M24 42h52a8 8 0 0 1 8 8v38a8 8 0 0 1-8 8H24a8 8 0 0 1-8-8V50a8 8 0 0 1 8-8zm26 17a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/></svg>'
 };
-var STATUS = { ready: 'Prête à boire', old: 'À boire en premier', young: 'À attendre', ask: "Demander d'abord" };
+var STATUS = { ready: 'Prête à boire', old: 'À boire en premier', young: 'À attendre', ask: "Demander d'abord", bu: 'Plus en cave' };
 
 var DISHES = [
   ['Grillades', /grill|barbecue|burger|entrecôte|bistecca/i],
@@ -248,7 +249,8 @@ function prep(w) {
   o.rank = foreign ? (w.c === 'Italie' ? 50 : 60) : (ORDER.indexOf(reg) + 1 || 40);
   o.origin = foreign ? reg + ', ' + w.c : reg;
   o.vin = vintage(w.v);
-  o.qty = w.ids.length;
+  o.qty = w.ids.length; o.bu = w.bu || [];
+  if (!o.qty) { o.st = 'bu'; o.ab = ''; }
   var c = w.col || '';
   o.own = CavePlace.owner(w);
   o.type = /pétillant|mousseux|champagne/i.test(c) ? 'Bulles' : /liqueur$/i.test(c) ? 'Liqueur' : /liquoreux|doux|muté/i.test(c) ? 'Doux et liquoreux' : /ros/i.test(c) ? 'Rosé' : /blanc/i.test(c) ? 'Blanc' : 'Rouge';
@@ -261,7 +263,7 @@ function prep(w) {
   o.dec = !o.vin.y ? 'Sans millésime connu' : o.vin.y >= 2020 ? '2020 et après' : o.vin.y >= 2010 ? '2010 à 2019' : o.vin.y >= 2000 ? '2000 à 2009' : o.vin.y >= 1990 ? '1990 à 1999' : 'Avant 1990';
   o.by = w.p && !/^non indiqué|^inconnu/i.test(w.p) && plain(w.p) !== plain(w.n) ? w.p : '';
   o.shape = o.grp === 'Alsace' ? 'flu' : /^(Bourgogne|Rhône|Beaujolais|Savoie|Suisse|Loire)$/.test(o.grp) || /Piémont|Aoste/.test(reg) ? 'bgn' : 'bdx';
-  o.hay = plain([w.n, w.p, w.a, w.r, w.c, w.v, w.col, w.cep, o.warn ? '' : w.acc, w.f, o.type, o.own, w.ids.join(' ')].join(' '));
+  o.hay = plain([w.n, w.p, w.a, w.r, w.c, w.v, w.col, w.cep, o.warn ? '' : w.acc, w.f, o.type, o.own, w.ids.join(' '), o.bu.map(function (b) { return b.id + ' ' + b.q + ' ' + b.m; }).join(' ')].join(' '));
   return o;
 }
 
@@ -282,24 +284,28 @@ function bottle(w) {
 }
 
 /* ---------- state ---------- */
-var ALL = [], VIEW = [], cur = -1;
+/* ALL = wines in the cellar. BU = wines already opened at least once, still in the cellar or not: shown only with "Déjà ouverts". */
+var ALL = [], BU = [], FORM = '', VIEW = [], cur = -1;
+function past() { return S.occ === 'bu'; }
+function pool() { return past() ? BU : ALL; }
+function num(w) { return past() ? w.bu.length : w.qty; }
 var S = { occ: '', q: '', sort: 'reg', view: 'grid', f: {} };
 var FACETS = [
   { k: 'type', t: 'Couleur', get: function (w) { return [w.type]; }, order: ['Rouge', 'Blanc', 'Rosé', 'Bulles', 'Doux et liquoreux', 'Liqueur'] },
   { k: 'own', t: 'Propriétaire', get: function (w) { return [w.own]; }, order: CavePlace.OWNERS },
   { k: 'dish', t: 'Avec quel plat', get: function (w) { return w.dish; }, order: DISHES.map(function (d) { return d[0]; }) },
-  { k: 'st', t: 'Quand la boire', get: function (w) { return [w.st]; }, order: ['ready', 'old', 'young', 'ask'], name: function (v) { return STATUS[v] || v; } },
+  { k: 'st', t: 'Quand la boire', get: function (w) { return [w.st]; }, order: ['ready', 'old', 'young', 'ask', 'bu'], name: function (v) { return STATUS[v] || v; } },
   { k: 'et', t: 'Étoiles', get: function (w) { return !w.et ? [] : ['4', '3', '1'].filter(function (n) { return w.et >= +n; }); }, order: ['4', '3', '1'], name: function (v) { return v === '1' ? 'Déjà noté' : v + ' étoiles et plus'; } },
   { k: 'grp', t: 'Région ou pays', get: function (w) { return [w.grp]; } },
   { k: 'dec', t: 'Millésime', get: function (w) { return [w.dec]; }, order: ['2020 et après', '2010 à 2019', '2000 à 2009', '1990 à 1999', 'Avant 1990', 'Sans millésime connu'] },
   { k: 'size', t: 'Format', get: function (w) { return [w.size]; }, order: ['Bouteille', 'Magnum', 'Demi et 50 cl'] },
   { k: 'two', t: 'Quantité', get: function (w) { return w.qty > 1 ? ['2'] : []; }, order: ['2'], name: function () { return 'Au moins 2 bouteilles'; } }
 ];
-var OCC = [['', 'Tous les vins'], ['day', 'Pour tous les jours'], ['occ', 'Pour une occasion'], ['ask', "À demander d'abord"]];
+var OCC = [['', 'Tous les vins'], ['day', 'Pour tous les jours'], ['occ', 'Pour une occasion'], ['ask', "À demander d'abord"], ['bu', 'Déjà ouverts']];
 function nameOf(F, v) { return F.name ? F.name(v) : v; }
 
 function match(w, skip) {
-  if (skip !== 'occ' && S.occ && w.occ !== S.occ) return false;
+  if (skip !== 'occ' && S.occ && !past() && w.occ !== S.occ) return false;
   if (S.q) { var t = plain(S.q).split(/\s+/); for (var i = 0; i < t.length; i++) if (w.hay.indexOf(t[i]) < 0) return false; }
   return FACETS.every(function (F) {
     var on = S.f[F.k]; if (F.k === skip || !on || !on.length) return true;
@@ -308,11 +314,12 @@ function match(w, skip) {
 }
 var byName = function (a, b) { return cmp(a.n, b.n) || a.vin.y - b.vin.y; };
 var last = function (a, b) { return (a.vin.y ? 0 : 1) - (b.vin.y ? 0 : 1); }; // unknown vintages always at the end
-var URG = { old: 0, ready: 1, young: 2, ask: 3 };
+var URG = { old: 0, ready: 1, young: 2, ask: 3, bu: 4 };
 function until(w) { var y = String(w.ab || '').match(/\d{4}/g); return y ? +y[y.length - 1] - (/avant/i.test(w.ab) ? 1 : 0) : /^À boire/i.test(w.ab || '') ? 2028 : 2100; }
 var SORTS = {
   reg: function (a, b) { return a.rank - b.rank || cmp(a.grp, b.grp) || (a.st === 'ask') - (b.st === 'ask') || last(a, b) || cmp(a.a, b.a) || byName(a, b); },
   soon: function (a, b) { return URG[a.st] - URG[b.st] || until(a) - until(b) || last(a, b) || a.vin.y - b.vin.y || byName(a, b); },
+  last: function (a, b) { return cmp(b.bu[0].k, a.bu[0].k) || byName(a, b); },
   best: function (a, b) { return (b.et || 0) - (a.et || 0) || (b.etn || 0) - (a.etn || 0) || byName(a, b); },
   old: function (a, b) { return last(a, b) || a.vin.y - b.vin.y || byName(a, b); },
   new: function (a, b) { return last(a, b) || b.vin.y - a.vin.y || byName(a, b); },
@@ -324,24 +331,24 @@ var SORTS = {
 function multi() { return ALL.some(function (w) { return w.own !== CavePlace.OWNERS[0]; }); } // owners are shown once there is more than one
 function card(w, i) {
   return '<button class="card" data-i="' + i + '" style="--c:' + w.col3 + '"><span class="stand">' + bottle(w) +
-    (w.qty > 1 ? '<span class="n">× ' + w.qty + '</span>' : '') + '</span>' +
+    (num(w) > 1 ? '<span class="n">× ' + num(w) + '</span>' : '') + '</span>' +
     '<h3>' + esc(w.n) + '</h3>' + (w.by ? '<p>' + esc(w.by) + '</p>' : '') + '<p>' + esc(w.a || w.origin) + '</p>' +
     [[w.vin.lab.length === 4 ? '' : w.vin.txt, w.cl !== 75 ? w.f : '', S.sort !== 'reg' || w.rank > 40 ? w.origin : ''].filter(Boolean).join(', ')].map(function (t) { return t ? '<p>' + esc(t) + '</p>' : ''; }).join('') +
-    '<p class="s">' + (ICON[w.st] || '') + esc(STATUS[w.st] || w.stt) + '</p>' + (w.et ? '<p class="et">' + CavePlace.stars(w) + '</p>' : '') + (w.own !== CavePlace.OWNERS[0] ? '<p class="ow">À ' + esc(w.own) + '</p>' : '') + '</button>';
+    (past() ? '<p class="s">Ouverte le ' + esc(w.bu[0].d) + '</p>' + (w.qty ? '<p>Encore ' + w.qty + ' en cave</p>' : '') : '<p class="s">' + (ICON[w.st] || '') + esc(STATUS[w.st] || w.stt) + '</p>') + (w.et ? '<p class="et">' + CavePlace.stars(w) + '</p>' : '') + (w.own !== CavePlace.OWNERS[0] ? '<p class="ow">À ' + esc(w.own) + '</p>' : '') + (past() && w.bu[0].m ? '<p class="av">« ' + esc(w.bu[0].m) + ' »</p>' : '') + '</button>';
 }
 function row(w, i) {
   return '<button class="line" data-i="' + i + '"><span class="y' + (w.vin.lab.length === 4 ? '' : ' t') + '">' + esc(w.vin.lab.length === 4 ? w.vin.lab : w.vin.txt) + '</span>' +
     '<span><b>' + esc(w.n) + '</b><small>' + esc(w.by || w.a) + '</small>' + (w.et ? '<small class="et">' + CavePlace.stars(w) + '</small>' : '') + '</span>' +
     '<span><i class="dot" style="background:' + w.col3 + '"></i> ' + esc(w.origin) + '<br><small>' + esc(w.type + (w.cl !== 75 ? ', ' + w.f : '')) + '</small></span>' +
-    '<span class="s">' + (ICON[w.st] || '') + esc(STATUS[w.st] || w.stt) + (w.own !== CavePlace.OWNERS[0] ? '<br>À ' + esc(w.own) : '') + '</span><span class="q">× ' + w.qty + '</span></button>';
+    '<span class="s">' + (past() ? 'Ouverte le ' + esc(w.bu[0].d) : (ICON[w.st] || '') + esc(STATUS[w.st] || w.stt)) + (w.own !== CavePlace.OWNERS[0] ? '<br>À ' + esc(w.own) : '') + '</span><span class="q">× ' + num(w) + '</span></button>';
 }
 function block(title, c, arr, from) {
-  var n = arr.reduce(function (s, w) { return s + w.qty; }, 0), one = S.view === 'list' ? row : card;
-  return '<section style="background:' + (c ? tint(c, .86) : '#fff') + '"><h2>' + esc(title) + '<small>' + plural(arr.length, 'vin') + ', ' + plural(n, 'bouteille') + '</small></h2>' +
+  var n = arr.reduce(function (s, w) { return s + num(w); }, 0), one = S.view === 'list' ? row : card;
+  return '<section style="background:' + (c ? tint(c, .86) : '#fff') + '"><h2>' + esc(title) + '<small>' + plural(arr.length, 'vin') + ', ' + plural(n, 'bouteille') + (past() ? ' ouverte' + (n > 1 ? 's' : '') : '') + '</small></h2>' +
     '<div class="' + (S.view === 'list' ? 'rows' : 'grid') + '">' + arr.map(function (w, i) { return one(w, from + i); }).join('') + '</div></section>';
 }
 function draw() {
-  VIEW = ALL.filter(function (w) { return match(w); }).sort(SORTS[S.sort]);
+  sorts(); VIEW = pool().filter(function (w) { return match(w); }).sort(SORTS[S.sort]);
   var h = '';
   if (!ALL.length) h = '';
   else if (!VIEW.length) h = '<div class="none"><h2>Aucun vin ne correspond</h2>Enlevez un filtre ou cherchez autre chose.<br><button class="big" data-reset>Tout effacer</button></div>';
@@ -351,13 +358,19 @@ function draw() {
   $('list').innerHTML = h;
   facets(); chips();
 }
+function sorts() { // "Dernière ouverte" only makes sense among the opened bottles
+  var o = $('sort').querySelector('[value=last]');
+  if (past() && !o) $('sort').insertAdjacentHTML('afterbegin', '<option value="last">Dernières ouvertes</option>');
+  if (!past() && o) { o.remove(); if (S.sort === 'last') S.sort = 'reg'; }
+  $('sort').value = S.sort;
+}
 function facets() {
   $('occ').innerHTML = OCC.map(function (o) { return '<button data-o="' + o[0] + '" aria-pressed="' + (S.occ === o[0]) + '">' + esc(o[1]) + '</button>'; }).join('');
   var act = document.activeElement && document.activeElement.id;
   $('facets').innerHTML = FACETS.map(function (F) {
     var n = {}, col = {};
-    ALL.forEach(function (w) { F.get(w).forEach(function (v) { if (!(v in n)) n[v] = 0; col[v] = w; }); });
-    ALL.forEach(function (w) { if (match(w, F.k)) F.get(w).forEach(function (v) { n[v]++; }); });
+    pool().forEach(function (w) { F.get(w).forEach(function (v) { if (!(v in n)) n[v] = 0; col[v] = w; }); });
+    pool().forEach(function (w) { if (match(w, F.k)) F.get(w).forEach(function (v) { n[v]++; }); });
     var vals = F.order ? F.order.filter(function (v) { return v in n; }) : Object.keys(n).sort(function (a, b) { return col[a].rank - col[b].rank || cmp(a, b); });
     if (!vals.length) return '';
     return '<fieldset><legend>' + esc(F.t) + '</legend>' + vals.map(function (v, i) {
@@ -375,9 +388,9 @@ function chips() {
   $('open').textContent = n ? 'Filtres (' + n + ')' : 'Filtres';
   $('show').textContent = VIEW.length ? 'Voir ' + (VIEW.length > 1 ? 'les ' : '') + plural(VIEW.length, 'vin') : 'Aucun vin';
   $('qx').hidden = !S.q;
-  var b = ALL.reduce(function (s, w) { return s + w.qty; }, 0);
-  var vb = VIEW.reduce(function (s, w) { return s + w.qty; }, 0);
-  if (ALL.length) $('sub').textContent = VIEW.length === ALL.length ? plural(ALL.length, 'vin') + ', ' + plural(b, 'bouteille') + ' en cave aujourd\u2019hui' : plural(VIEW.length, 'vin') + ' sur ' + ALL.length + ', ' + plural(vb, 'bouteille');
+  var b = pool().reduce(function (s, w) { return s + num(w); }, 0), all = pool().length;
+  var vb = VIEW.reduce(function (s, w) { return s + num(w); }, 0);
+  if (ALL.length) $('sub').textContent = VIEW.length === all ? plural(all, 'vin') + (past() ? ' déjà ouvert' + (all > 1 ? 's' : '') : '') + ', ' + plural(b, 'bouteille') + (past() ? '' : ' en cave aujourd\u2019hui') : plural(VIEW.length, 'vin') + ' sur ' + all + ', ' + plural(vb, 'bouteille');
 }
 function toTop() { var y = document.querySelector('.bar').offsetTop; if (scrollY > y) { var p = document.querySelector('.page'); scrollTo(0, p.offsetTop - document.querySelector('.bar').offsetHeight); } }
 function reset() { S.occ = ''; S.q = ''; S.f = {}; $('q').value = ''; draw(); toTop(); }
@@ -388,6 +401,10 @@ function where(w) {
   var p = CavePlace.place(w), t = '<div><b>' + esc(p.title) + '</b>' + esc(p.how);
   if (p.hidden) return '<p style="margin-bottom:12px"><b>' + esc(p.title) + '.</b> ' + esc(p.how) + '</p>';
   return '<div class="where">' + CavePlace.mini(p.z) + t + '<br><a class="map" data-keep href="../plan/#vin=' + encodeURIComponent(w.l) + '">Voir l\u2019emplacement sur le plan</a></div></div>';
+}
+function tried(w) { // what those who opened it thought
+  if (w.bu.length) return '<h3>Bouteille' + (w.bu.length > 1 ? 's' : '') + ' déjà ouverte' + (w.bu.length > 1 ? 's' : '') + '</h3>' + CavePlace.opened(w, FORM);
+  return w.note ? '<h3>Avis du dernier qui l\u2019a ouvert</h3><p>' + esc(w.note) + '</p>' : '';
 }
 function show(i) {
   var w = VIEW[i]; if (!w) return; cur = i;
@@ -401,21 +418,22 @@ function show(i) {
     '<button data-close aria-label="Fermer"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>' +
     '<div class="info"><div class="o"><i class="dot" style="background:' + w.col3 + '"></i>' + esc(w.origin) + '</div>' +
     '<h2 id="dn">' + esc(w.n) + '</h2><p class="by">' + esc((w.by ? w.by + ', ' : '') + w.vin.txt.replace(/^(Non|Mill|Ann)/, function (m) { return w.by ? m.toLowerCase() : m; })) + '</p>' + (w.et ? '<p class="et">' + CavePlace.stars(w) + '</p>' : '') +
-    '<div class="st' + (w.st === 'ask' ? ' ask' : '') + '">' + (ICON[w.st] || '') + '<div><b>' + esc(STATUS[w.st] || w.stt) + '</b>' + esc(why) + '</div></div>' +
-    '<h3>Où la trouver dans la cave</h3>' + where(w) + '<div style="height:14px"></div>' +
-    dl([['Avec', w.warn ? '' : w.acc], ['Servir à', w.srv], ['Appellation', w.a], ['Type', w.col], [usual ? 'Cépages habituels' : 'Cépages', cep], ['Format', w.f], ['En cave', plural(w.qty, 'bouteille')], ['Propriétaire', multi() ? w.own : '']]) +
+    '<div class="st' + (w.st === 'ask' ? ' ask' : '') + '">' + (ICON[w.st] || '') + '<div><b>' + esc(STATUS[w.st] || w.stt) + '</b>' + esc(w.qty ? why : 'Toutes les bouteilles de ce vin ont été ouvertes.') + '</div></div>' +
+    (past() ? tried(w) + '<div style="height:14px"></div>' : '') +
+    (w.qty ? '<h3>Où la trouver dans la cave</h3>' + where(w) + '<div style="height:14px"></div>' : '') +
+    dl([['Avec', w.warn ? '' : w.acc], ['Servir à', w.srv], ['Appellation', w.a], ['Type', w.col], [usual ? 'Cépages habituels' : 'Cépages', cep], ['Format', w.f], ['En cave', w.qty ? plural(w.qty, 'bouteille') : 'Aucune'], ['Propriétaire', multi() ? w.own : '']]) +
     (w.robe || w.nez || w.bou ? '<h3>Dégustation</h3>' + dl([['Robe', w.robe], ['Nez', w.nez], ['Bouche', w.bou]]) : '') +
-    (w.note ? '<h3>Avis du dernier qui l\u2019a ouvert</h3><p>' + esc(w.note) + '</p>' : '') +
+    (past() ? '' : tried(w)) +
     (w.anec ? '<h3>Le saviez-vous ?</h3><p>' + esc(w.anec) + '</p>' : '') +
-    '<h3>Le numéro de la bouteille</h3><p>' + (w.st === 'ask' ? 'Il est écrit sur l\u2019étiquette de col :' : 'Vérifiez ce numéro sur l\u2019étiquette de col. En l\u2019ouvrant, touchez-le ici pour la signaler, donner des étoiles et laisser un mot.') + '</p>' +
-    '<div class="ids">' + w.ids.map(function (n) { return '<a href="' + BOTTLE + encodeURIComponent(n) + '" target="_blank" rel="noopener">N° ' + esc(n) + '</a>'; }).join('') + '</div>' +
+    (!w.qty ? '' : '<h3>Le numéro de la bouteille</h3><p>' + (w.st === 'ask' ? 'Il est écrit sur l\u2019étiquette de col :' : 'Vérifiez ce numéro sur l\u2019étiquette de col. En l\u2019ouvrant, touchez-le ici pour la signaler, donner des étoiles et laisser un mot.') + '</p>' +
+    '<div class="ids">' + w.ids.map(function (n) { return '<a href="' + BOTTLE + encodeURIComponent(n) + '" target="_blank" rel="noopener">N° ' + esc(n) + '</a>'; }).join('') + '</div>') +
     '<a class="map" href="../carte/#vin=' + encodeURIComponent(w.l) + '">Voir ce vin sur la carte</a></div>';
   if (!d.open) d.showModal();
   d.scrollTop = 0;
 }
 
 /* ---------- events ---------- */
-$('occ').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { S.occ = b.dataset.o; draw(); } });
+$('occ').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.o === 'bu' && !past()) S.sort = 'last'; S.occ = b.dataset.o; draw(); });
 $('list').addEventListener('click', function (e) { if (e.target.closest('[data-reset]')) return reset(); var b = e.target.closest('[data-i]'); if (b) show(+b.dataset.i); });
 $('facets').addEventListener('change', function (e) {
   var k = e.target.dataset.k, a = (S.f[k] || []).filter(function (v) { return v !== e.target.value; });
@@ -456,11 +474,12 @@ function comeBack() {
   var k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP)); sessionStorage.removeItem(KEEP); } catch (x) {}
   function at() { for (var i = 0; i < VIEW.length; i++) if (VIEW[i].l === m[1]) return i; return -1; }
   if (k) {
-    S = k; $('q').value = S.q; $('sort').value = S.sort;
+    S = k; $('q').value = S.q;
     [].forEach.call($('view').children, function (x) { x.setAttribute('aria-pressed', x.dataset.v === S.view); });
     draw();
   }
   if (at() < 0) reset();
+  if (at() < 0 && BU.some(function (w) { return w.l === m[1]; })) { S.occ = 'bu'; draw(); }
   if (at() < 0) return;
   var c = document.querySelector('#list [data-i="' + at() + '"]'); if (c) c.scrollIntoView({ block: 'center' });
   show(at());
@@ -472,7 +491,8 @@ var timer, lastOk = 0;
 function warn(t) { $('warnt').textContent = t; $('warn').hidden = !t; }
 function take(data) { // never redraw under someone reading a wine
   if ($('dlg').open) { $('dlg').addEventListener('close', function () { take(data); }, { once: true }); return; }
-  ALL = (data.wines || []).filter(function (w) { return w.ids && w.ids.length; }).map(prep); draw(); comeBack();
+  ALL = (data.wines || []).filter(function (w) { return w.ids && w.ids.length; }).map(prep); FORM = data.form || '';
+  BU = ALL.concat((data.gone || []).map(prep)).filter(function (w) { return w.bu.length; }); draw(); comeBack();
 }
 function saved() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
 function failed() {
