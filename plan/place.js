@@ -115,11 +115,20 @@ var CavePlace = (function () {
     return h + a + top + '</svg>';
   }
   /* Stars given by those who opened the wine (feed: et = average, etn = number of ratings). '' when nobody has rated it. */
-  function stars(w) {
+  function stars(w) { // etn left out = the stars of one bottle, not an average
     if (!w.et) return '';
     var t = String(w.et).replace('.', ',');
     return '<span style="white-space:nowrap"><span role="img" aria-label="' + t + ' étoiles sur 5" style="position:relative;display:inline-block;color:#cfc8ca;letter-spacing:1px">' +
-      '<span style="position:absolute;left:0;top:0;overflow:hidden;color:#b87a00;width:' + (+w.et * 20) + '%">★★★★★</span>★★★★★</span> ' + t + ' (' + (+w.etn) + ' avis)</span>';
+      '<span style="position:absolute;left:0;top:0;overflow:hidden;color:#b87a00;width:' + (+w.et * 20) + '%">★★★★★</span>★★★★★</span> ' + (w.etn ? t + ' (' + (+w.etn) + ' avis)' : '') + '</span>';
   }
-  return { stars: stars, EMPTY: EMPTY, COLS: COLS, BULB: BULB, RACK: RACK, BLOCKS: BLOCKS, BOX: BOX, WHITES: WHITES, SONS: SONS, OWNERS: OWNERS, owner: owner, de: de, region: function (w) { return BY[region(w)]; }, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
+  /* The bottles of a wine already opened (feed: bu, latest first). form = address of the form, to add stars afterwards. */
+  function opened(w, form) {
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+    return (w.bu || []).map(function (b) {
+      return '<div style="border-top:1px solid #dcd6d8;padding:10px 0"><b>' + esc(b.d || 'Date inconnue') + '</b>' + (b.q ? ', ' + esc(b.q) : '') + ' <span style="color:#665e62">(N° ' + esc(b.id) + ')</span>' +
+        '<div>' + (b.e ? stars({ et: b.e }) : form ? '<a href="' + esc(form + b.id) + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;color:#2E5AAC">Donner des étoiles</a>' : '') + '</div>' +
+        (b.m ? '<div style="overflow-wrap:anywhere">« ' + esc(b.m) + ' »</div>' : '') + '</div>';
+    }).join('');
+  }
+  return { stars: stars, opened: opened, EMPTY: EMPTY, COLS: COLS, BULB: BULB, RACK: RACK, BLOCKS: BLOCKS, BOX: BOX, WHITES: WHITES, SONS: SONS, OWNERS: OWNERS, owner: owner, de: de, region: function (w) { return BY[region(w)]; }, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
 })();
