@@ -81,7 +81,6 @@ dialog input{width:100%;height:56px;border:1.5px solid #8b8286;border-radius:12p
 'use strict';
 var EXEC = 'https://script.google.com/macros/s/AKfycby9JpwuCmz_h6d__eS4Su4_tnIpqTdP1cMlRYYpQgt1BQXYuH2VJbQ3clA27YS61Al_tg/exec';
 var WINES = [], BY = {}, STATE = null, SEL = [], CODE = 'caveCode', timer = 0, busy = false, note = '', loaded = false;
-var ITA = '#6aa84f';
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function plain(s) { return String(s || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -190,8 +189,8 @@ function search() {
   if (!out.length) { $('res').innerHTML = '<p style="margin-top:16px">' + (id ? 'Pas de bouteille ' + id + ' dans la cave. Elle a peut-être été ouverte.' : 'Aucun vin trouvé. Essayez un autre mot.') + '</p>'; return; }
   var many = out.length > 30; if (many) out = out.slice(0, 30);
   $('res').innerHTML = '<p class="hint" style="margin-top:14px">Touchez le numéro de la bouteille. S\'il y en a plusieurs, choisissez celui qui manque dans le casier.</p>' + out.map(function (w) {
-    var L = CaveTag.label(w), col = w.c === 'Italie' ? ITA : L.col;
-    return '<div class="wine"><b><i class="dot" style="background:' + col + '"></i>' + esc(w.n) + '</b><small>' + esc([w.v, w.p, w.a].filter(Boolean).join(', ')) + '</small><div class="ids">' +
+    var L = CaveTag.label(w);
+    return '<div class="wine"><b><i class="dot" style="background:' + L.col + '"></i>' + esc(w.n) + '</b><small>' + esc([w.v, w.p, w.a].filter(Boolean).join(', ')) + '</small><div class="ids">' +
       w.ids.map(function (i) { return '<button data-id="' + i + '" aria-pressed="' + (SEL.indexOf(i) >= 0) + '">' + i + '</button>'; }).join('') + '</div></div>';
   }).join('') + (many ? '<p class="hint">Il y en a d\'autres. Ajoutez un mot pour préciser.</p>' : '');
 }
