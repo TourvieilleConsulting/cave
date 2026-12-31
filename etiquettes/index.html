@@ -38,11 +38,14 @@ p{margin:0 0 12px}.hint{color:var(--mute);font-size:16px}
 .ids{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ids button{border:1.5px solid var(--ink);background:#fff;border-radius:10px;min-height:48px;min-width:84px;padding:0 14px;font-weight:700}
 .ids button[aria-pressed=true]{background:var(--ink);color:#fff}
+#rng{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}#rng label{flex:1 1 110px}
+#rng input{display:block;width:100%;height:58px;margin-top:4px;border:1.5px solid #8b8286;border-radius:12px;padding:0 16px;font-size:20px;background:#fff}
+#rng button{flex:1 1 140px}#rmsg{margin:14px 0 0}
 #tray{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--ink);padding:12px 24px calc(14px + env(safe-area-inset-bottom));z-index:5}
 #tray>div{max-width:760px;margin:0 auto}
 #thumbs{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px}
 #thumbs button{position:relative;flex:none;border:1px solid #a89fa3;border-radius:4px;padding:0;background:#fff}
-#thumbs img{height:92px;display:block;border-radius:4px}
+#thumbs p{margin:0;align-self:center;flex:none}#thumbs img{height:92px;display:block;border-radius:4px}
 #thumbs span{position:absolute;right:4px;top:4px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font:700 20px/28px Arial}
 #tray .act{margin:0}#tray .big{flex:1}
 ol{margin:0;padding-left:24px}li{margin:6px 0}
@@ -51,7 +54,7 @@ dialog::backdrop{background:rgba(28,12,18,.62)}
 dialog input{width:100%;height:56px;border:1.5px solid #8b8286;border-radius:12px;padding:0 16px;font-size:20px;margin-top:6px}
 .err{color:#a3001e;font-weight:700}
 #warn{background:#fff3cf;padding:14px 24px}
-@media(max-width:600px){h1{font-size:34px}main,header,#tray{padding-left:16px;padding-right:16px}.act button{width:100%}.tags{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){h1{font-size:34px}main,header,#tray{padding-left:16px;padding-right:16px}.act button{width:100%}#tray .act{flex-wrap:nowrap}#tray .act .alt{width:auto;flex:none;padding:8px 14px}#tray .big{padding:8px 12px}.tags{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -66,10 +69,14 @@ dialog input{width:100%;height:56px;border:1.5px solid #8b8286;border-radius:12p
     <p>Tapez le numéro de la bouteille. S'il est illisible, tapez le nom du vin.</p>
     <input id="q" type="search" aria-label="Numéro ou nom du vin" placeholder="0031 ou Vacqueyras" autocomplete="off" autocorrect="off" enterkeyhint="search">
     <div id="res" role="status"></div></section>
+  <section aria-labelledby="h-rng"><h2 id="h-rng">Imprimer une série</h2>
+    <p>Toutes les étiquettes d'un numéro à un autre.</p>
+    <form id="rng"><label>Du N°<input id="r1" inputmode="numeric" maxlength="4" placeholder="0031" autocomplete="off"></label><label>au N°<input id="r2" inputmode="numeric" maxlength="4" placeholder="0045" autocomplete="off"></label><button class="alt">Choisir</button></form>
+    <p id="rmsg" role="status"></p></section>
   <section id="how" tabindex="-1"><h2>Réglages de l'imprimante</h2>
     <ol><li>Mettez le papier épais dans l'imprimante HP.</li><li>Choisissez <b>Recto verso</b>, retourner sur le <b>bord long</b>.</li><li>Choisissez la taille réelle, <b>100 %</b>.</li><li>Coupez sur les pointillés et percez le trou sur la petite croix.</li></ol></section>
 </main>
-<div id="tray" hidden><div><div id="thumbs"></div><div class="act"><button class="big" id="go"></button></div></div></div>
+<div id="tray" hidden><div><div id="thumbs"></div><div class="act"><button class="big" id="go"></button><button class="alt" id="none">Tout retirer</button></div></div></div>
 <dialog id="dlg" aria-labelledby="dt"><form method="dialog" id="cf"><h2 id="dt">Code famille</h2><p>Le même code que pour ajouter une bouteille.</p>
   <input id="code" type="password" autocomplete="current-password" aria-label="Code famille"><p id="cerr" class="err" role="alert"></p>
   <div class="act"><button class="big" value="ok">Valider</button><button class="alt" type="button" id="cx">Annuler</button></div></form></dialog>
@@ -170,7 +177,7 @@ function drawNew() {
 $('new').onclick = function (e) {
   var b = e.target.closest('[data-a]'); if (!b) return;
   var ids = STATE.todo.filter(function (id) { return BY[id]; });
-  if (b.dataset.a === 'print') print(ids);
+  if (b.dataset.a === 'print') { if (ids.length > BIG) { SEL = ids.slice(); tray(); $('go').click(); } else print(ids); }
   if (b.dataset.a === 'done') act({ action: 'printed', ids: ids }, 'Cela n\'a pas été enregistré. Réessayez.');
   if (b.dataset.a === 'review') act({ action: 'review' }, 'La demande n\'est pas partie. Réessayez.');
 };
@@ -198,19 +205,45 @@ $('q').oninput = search;
 $('res').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) toggle(b.dataset.id); };
 $('thumbs').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) toggle(b.dataset.id); };
 function toggle(id) { var i = SEL.indexOf(id); if (i < 0) SEL.push(id); else SEL.splice(i, 1); tray(); [].forEach.call($('res').querySelectorAll('[data-id="' + id + '"]'), function (b) { b.setAttribute('aria-pressed', i < 0); }); }
+var SHOWN = 12, BIG = 36; // pictures in the tray; above BIG the sheets are prepared first, then opened with a second tap
 function tray() {
-  $('tray').hidden = !SEL.length; document.body.className = SEL.length ? 'sel' : '';
-  $('thumbs').innerHTML = SEL.map(function (id) { return '<button data-id="' + id + '" aria-label="Retirer l\'étiquette ' + id + '"><img alt="" src="' + shot(id) + '"><span aria-hidden="true">×</span></button>'; }).join('');
-  $('go').textContent = 'Imprimer ' + plural(SEL.length, 'étiquette');
+  $('tray').hidden = !SEL.length; document.body.className = SEL.length ? 'sel' : ''; ready = null;
+  var more = SEL.length - SHOWN;
+  $('thumbs').innerHTML = SEL.slice(0, SHOWN).map(function (id) { return '<button data-id="' + id + '" aria-label="Retirer l\'étiquette ' + id + '"><img alt="" src="' + shot(id) + '"><span aria-hidden="true">×</span></button>'; }).join('') +
+    (more > 0 ? '<p>et ' + plural(more, 'autre') + '</p>' : '');
+  goText();
 }
-$('go').onclick = function () { print(SEL); };
+function goText() { $('go').textContent = (ready ? 'Ouvrir les ' : 'Imprimer ') + plural(SEL.length, 'étiquette') + (SEL.length > 18 ? ' (' + Math.ceil(SEL.length / 18) + ' feuilles)' : ''); }
+$('none').onclick = function () { SEL = []; $('rmsg').textContent = ''; tray(); search(); };
+$('rng').onsubmit = function (e) {
+  e.preventDefault();
+  var a = parseInt($('r1').value, 10), b = parseInt($('r2').value, 10), t;
+  function say(m) { $('rmsg').textContent = m; }
+  if (!(a > 0) || !(b > 0)) return say('Tapez les deux numéros.');
+  if (!loaded) return say('Chargement de la cave… Réessayez dans un instant.');
+  if (a > b) { t = a; a = b; b = t; }
+  var ids = Object.keys(BY).filter(function (id) { return +id >= a && +id <= b; }).sort();
+  var top = Math.max.apply(null, Object.keys(BY).map(Number)), gone = Math.min(b, top) - a + 1 - ids.length;
+  if (!ids.length) return say('Aucune bouteille dans la cave entre ces deux numéros.');
+  SEL = SEL.concat(ids.filter(function (id) { return SEL.indexOf(id) < 0; })).sort();
+  document.activeElement.blur(); tray(); search();
+  say(plural(ids.length, 'étiquette') + (ids.length > 1 ? ' choisies.' : ' choisie.') + (gone > 0 ? ' ' + plural(gone, 'numéro') + (gone > 1 ? ' sont absents : ces bouteilles ne sont' : ' est absent : cette bouteille n\'est') + ' plus dans la cave.' : ''));
+};
+var ready = null;
+$('go').onclick = function () {
+  if (ready) return give(ready, SEL);
+  if (SEL.length <= BIG) return print(SEL);
+  $('go').disabled = true; $('go').textContent = 'Préparation…';
+  setTimeout(function () { ready = make(SEL); $('go').disabled = false; goText(); }, 60);
+};
 var shots = {};
 function shot(id) { return shots[id] || (shots[id] = CaveTag.front(id, BY[id]).toDataURL('image/png')); }
 
 /* ---------- printing ---------- */
 var last = '';
-function print(ids) { // all in one go inside the tap, otherwise Safari blocks the new tab
-  var blob = CaveTag.pdf(ids.map(function (id) { return { id: id, w: BY[id] }; }));
+function make(ids) { return CaveTag.pdf(ids.map(function (id) { return { id: id, w: BY[id] }; })); }
+function print(ids) { give(make(ids), ids); } // all in one go inside the tap, otherwise Safari blocks the new tab
+function give(blob, ids) {
   var file = window.File ? new File([blob], 'Etiquettes ' + ids[0] + (ids.length > 1 ? ' et suivantes' : '') + '.pdf', { type: 'application/pdf' }) : null;
   var ios = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ios && file && navigator.canShare && navigator.canShare({ files: [file] })) { // share sheet: "Imprimer" is one tap away
