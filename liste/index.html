@@ -74,6 +74,7 @@ section>h2 small{font:15px Arial,Helvetica,sans-serif;color:#4c4448}
 .card p{margin:0;font-size:14px;line-height:1.35;color:#4c4448}
 .s{display:flex;align-items:center;gap:6px;margin-top:7px!important;color:var(--ink)!important}
 .s svg{width:17px;height:17px;flex:none}
+.card .ow{margin-top:3px}
 
 .rows{margin-top:10px}
 .line{display:grid;grid-template-columns:74px minmax(0,1.6fr) minmax(0,1fr) 150px 34px;gap:14px;align-items:center;width:100%;min-height:62px;padding:9px 0;border:0;border-top:1px solid rgba(28,23,25,.17);background:none;text-align:left;font-size:15px}
@@ -185,7 +186,7 @@ dt{color:var(--mute)}dd{margin:0}
 <footer>Les notes de dégustation décrivent le style habituel de l'appellation et du millésime, pas une dégustation de la bouteille. La liste suit l'inventaire : une bouteille ouverte disparaît quelques minutes après avoir été signalée.</footer>
 <dialog id="dlg" aria-labelledby="dn"></dialog>
 
-<script src="../plan/place.js?v=8"></script>
+<script src="../plan/place.js?v=9"></script>
 <script>
 (function () {
 'use strict';
@@ -245,7 +246,8 @@ function prep(w) {
   o.vin = vintage(w.v);
   o.qty = w.ids.length;
   var c = w.col || '';
-  o.type = /pétillant|mousseux|champagne/i.test(c) ? 'Pétillant' : /liqueur$/i.test(c) ? 'Liqueur' : /liquoreux|doux|muté/i.test(c) ? 'Doux et liquoreux' : /ros/i.test(c) ? 'Rosé' : /blanc/i.test(c) ? 'Blanc' : 'Rouge';
+  o.own = CavePlace.owner(w);
+  o.type = /pétillant|mousseux|champagne/i.test(c) ? 'Bulles' : /liqueur$/i.test(c) ? 'Liqueur' : /liquoreux|doux|muté/i.test(c) ? 'Doux et liquoreux' : /ros/i.test(c) ? 'Rosé' : /blanc/i.test(c) ? 'Blanc' : 'Rouge';
   o.glass = /blanc liquoreux|blanc doux|doux muté/i.test(c) ? 'gS' : /blanc|ros/i.test(c) ? 'gW' : 'gR';
   o.cl = parseFloat(String(w.f).replace(',', '.')) || 75;
   o.size = o.cl > 100 ? 'Magnum' : o.cl < 70 ? 'Demi et 50 cl' : 'Bouteille';
@@ -255,7 +257,7 @@ function prep(w) {
   o.dec = !o.vin.y ? 'Sans millésime connu' : o.vin.y >= 2020 ? '2020 et après' : o.vin.y >= 2010 ? '2010 à 2019' : o.vin.y >= 2000 ? '2000 à 2009' : o.vin.y >= 1990 ? '1990 à 1999' : 'Avant 1990';
   o.by = w.p && !/^non indiqué|^inconnu/i.test(w.p) && plain(w.p) !== plain(w.n) ? w.p : '';
   o.shape = o.grp === 'Alsace' ? 'flu' : /^(Bourgogne|Rhône|Beaujolais|Savoie|Suisse|Loire)$/.test(o.grp) || /Piémont|Aoste/.test(reg) ? 'bgn' : 'bdx';
-  o.hay = plain([w.n, w.p, w.a, w.r, w.c, w.v, w.col, w.cep, o.warn ? '' : w.acc, w.f, o.type, w.ids.join(' ')].join(' '));
+  o.hay = plain([w.n, w.p, w.a, w.r, w.c, w.v, w.col, w.cep, o.warn ? '' : w.acc, w.f, o.type, o.own, w.ids.join(' ')].join(' '));
   return o;
 }
 
@@ -279,7 +281,8 @@ function bottle(w) {
 var ALL = [], VIEW = [], cur = -1;
 var S = { occ: '', q: '', sort: 'reg', view: 'grid', f: {} };
 var FACETS = [
-  { k: 'type', t: 'Type de vin', get: function (w) { return [w.type]; }, order: ['Rouge', 'Blanc', 'Rosé', 'Pétillant', 'Doux et liquoreux', 'Liqueur'] },
+  { k: 'type', t: 'Couleur', get: function (w) { return [w.type]; }, order: ['Rouge', 'Blanc', 'Rosé', 'Bulles', 'Doux et liquoreux', 'Liqueur'] },
+  { k: 'own', t: 'Propriétaire', get: function (w) { return [w.own]; }, order: CavePlace.OWNERS },
   { k: 'dish', t: 'Avec quel plat', get: function (w) { return w.dish; }, order: DISHES.map(function (d) { return d[0]; }) },
   { k: 'st', t: 'Quand la boire', get: function (w) { return [w.st]; }, order: ['ready', 'old', 'young', 'ask'], name: function (v) { return STATUS[v] || v; } },
   { k: 'grp', t: 'Région ou pays', get: function (w) { return [w.grp]; } },
@@ -312,18 +315,19 @@ var SORTS = {
 };
 
 /* ---------- drawing the page ---------- */
+function multi() { return ALL.some(function (w) { return w.own !== CavePlace.OWNERS[0]; }); } // owners are shown once there is more than one
 function card(w, i) {
   return '<button class="card" data-i="' + i + '" style="--c:' + w.col3 + '"><span class="stand">' + bottle(w) +
     (w.qty > 1 ? '<span class="n">× ' + w.qty + '</span>' : '') + '</span>' +
     '<h3>' + esc(w.n) + '</h3>' + (w.by ? '<p>' + esc(w.by) + '</p>' : '') + '<p>' + esc(w.a || w.origin) + '</p>' +
     [[w.vin.lab.length === 4 ? '' : w.vin.txt, w.cl !== 75 ? w.f : '', S.sort !== 'reg' || w.rank > 40 ? w.origin : ''].filter(Boolean).join(', ')].map(function (t) { return t ? '<p>' + esc(t) + '</p>' : ''; }).join('') +
-    '<p class="s">' + (ICON[w.st] || '') + esc(STATUS[w.st] || w.stt) + '</p></button>';
+    '<p class="s">' + (ICON[w.st] || '') + esc(STATUS[w.st] || w.stt) + '</p>' + (w.own !== CavePlace.OWNERS[0] ? '<p class="ow">À ' + esc(w.own) + '</p>' : '') + '</button>';
 }
 function row(w, i) {
   return '<button class="line" data-i="' + i + '"><span class="y' + (w.vin.lab.length === 4 ? '' : ' t') + '">' + esc(w.vin.lab.length === 4 ? w.vin.lab : w.vin.txt) + '</span>' +
     '<span><b>' + esc(w.n) + '</b><small>' + esc(w.by || w.a) + '</small></span>' +
     '<span><i class="dot" style="background:' + w.col3 + '"></i> ' + esc(w.origin) + '<br><small>' + esc(w.type + (w.cl !== 75 ? ', ' + w.f : '')) + '</small></span>' +
-    '<span class="s">' + (ICON[w.st] || '') + esc(STATUS[w.st] || w.stt) + '</span><span class="q">× ' + w.qty + '</span></button>';
+    '<span class="s">' + (ICON[w.st] || '') + esc(STATUS[w.st] || w.stt) + (w.own !== CavePlace.OWNERS[0] ? '<br>À ' + esc(w.own) : '') + '</span><span class="q">× ' + w.qty + '</span></button>';
 }
 function block(title, c, arr, from) {
   var n = arr.reduce(function (s, w) { return s + w.qty; }, 0), one = S.view === 'list' ? row : card;
@@ -366,7 +370,8 @@ function chips() {
   $('show').textContent = VIEW.length ? 'Voir ' + (VIEW.length > 1 ? 'les ' : '') + plural(VIEW.length, 'vin') : 'Aucun vin';
   $('qx').hidden = !S.q;
   var b = ALL.reduce(function (s, w) { return s + w.qty; }, 0);
-  if (ALL.length) $('sub').textContent = VIEW.length === ALL.length ? plural(ALL.length, 'vin') + ', ' + plural(b, 'bouteille') + ' en cave aujourd\u2019hui' : plural(VIEW.length, 'vin') + ' sur ' + ALL.length;
+  var vb = VIEW.reduce(function (s, w) { return s + w.qty; }, 0);
+  if (ALL.length) $('sub').textContent = VIEW.length === ALL.length ? plural(ALL.length, 'vin') + ', ' + plural(b, 'bouteille') + ' en cave aujourd\u2019hui' : plural(VIEW.length, 'vin') + ' sur ' + ALL.length + ', ' + plural(vb, 'bouteille');
 }
 function toTop() { var y = document.querySelector('.bar').offsetTop; if (scrollY > y) { var p = document.querySelector('.page'); scrollTo(0, p.offsetTop - document.querySelector('.bar').offsetHeight); } }
 function reset() { S.occ = ''; S.q = ''; S.f = {}; $('q').value = ''; draw(); toTop(); }
@@ -381,7 +386,7 @@ function where(w) {
 function show(i) {
   var w = VIEW[i]; if (!w) return; cur = i;
   var usual = /usage de l'appellation/i.test(w.cep || ''), cep = String(w.cep || '').replace(/\s*\(usage de l'appellation\)/i, '');
-  var why = w.st === 'ask' ? 'Bouteille de grande valeur : voir avec le propriétaire avant de l\u2019ouvrir.' : w.ab !== (STATUS[w.st]) ? w.ab : '';
+  var why = w.st === 'ask' ? 'Bouteille de grande valeur : voir avec ' + w.own + ' avant de l\u2019ouvrir.' : w.ab !== (STATUS[w.st]) ? w.ab : '';
   var d = $('dlg');
   d.style.setProperty('--c', tint(w.col3, .72));
   d.innerHTML = '<div class="pic">' + bottle(w) + '</div>' +
@@ -392,7 +397,7 @@ function show(i) {
     '<h2 id="dn">' + esc(w.n) + '</h2><p class="by">' + esc((w.by ? w.by + ', ' : '') + w.vin.txt.replace(/^(Non|Mill|Ann)/, function (m) { return w.by ? m.toLowerCase() : m; })) + '</p>' +
     '<div class="st' + (w.st === 'ask' ? ' ask' : '') + '">' + (ICON[w.st] || '') + '<div><b>' + esc(STATUS[w.st] || w.stt) + '</b>' + esc(why) + '</div></div>' +
     '<h3>Où la trouver dans la cave</h3>' + where(w) + '<div style="height:14px"></div>' +
-    dl([['Avec', w.warn ? '' : w.acc], ['Servir à', w.srv], ['Appellation', w.a], ['Type', w.col], [usual ? 'Cépages habituels' : 'Cépages', cep], ['Format', w.f], ['En cave', plural(w.qty, 'bouteille')]]) +
+    dl([['Avec', w.warn ? '' : w.acc], ['Servir à', w.srv], ['Appellation', w.a], ['Type', w.col], [usual ? 'Cépages habituels' : 'Cépages', cep], ['Format', w.f], ['En cave', plural(w.qty, 'bouteille')], ['Propriétaire', multi() ? w.own : '']]) +
     (w.robe || w.nez || w.bou ? '<h3>Dégustation</h3>' + dl([['Robe', w.robe], ['Nez', w.nez], ['Bouche', w.bou]]) : '') +
     (w.note ? '<h3>Avis du dernier qui l\u2019a ouvert</h3><p>' + esc(w.note) + '</p>' : '') +
     (w.anec ? '<h3>Le saviez-vous ?</h3><p>' + esc(w.anec) + '</p>' : '') +

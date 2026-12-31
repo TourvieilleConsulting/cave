@@ -32,6 +32,14 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 50px}
 #rack .z{cursor:pointer}
 #rack .z:focus-visible{outline:none}#rack .z:focus-visible .hit{stroke:#2E5AAC;stroke-width:4}
 .sides{display:flex;gap:10px;text-align:center;justify-content:space-between;color:var(--mute);font-size:14px;margin:8px 0 0}
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+#tabs button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;text-align:left;padding:10px 14px;min-height:76px;border:1px solid #a89fa3;border-radius:12px;background:#fff}
+#tabs svg{height:54px;width:auto;grid-row:span 2}
+#tabs b{font:600 22px/1.1 var(--serif);align-self:end}#tabs span{color:var(--mute);font-size:14px;align-self:start}
+#tabs button[aria-pressed=true]{border:3px solid var(--wine);padding:8px 12px}
+#tot{display:flex;flex-wrap:wrap;gap:6px 28px;margin:0 0 16px;padding:0;list-style:none}
+#tot li{display:flex;align-items:baseline;gap:7px}#tot b{font:600 26px/1 var(--serif)}
+#dims{background:#fff3cf;border-radius:10px;padding:10px 14px;margin:12px 0 0}
 #keys{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
 #keys button{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 14px;border:1px solid #a89fa3;border-radius:999px;background:#fff}
 #keys button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -47,7 +55,7 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 50px}
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 32px;border-top:1px solid var(--line);margin-top:34px;padding-top:10px}
 .how h2{font:600 24px/1.1 var(--serif);margin:14px 0 4px}.how p{margin:0;max-width:60ch}
 #warn{background:#fff3cf;padding:12px 24px}
-@media(max-width:700px){h1{font-size:36px}.top{padding:18px 16px}main{padding:16px 16px 40px}.sw a{padding:0 13px;gap:6px;font-size:16px}#found{padding:12px 14px}}
+@media(max-width:700px){h1{font-size:36px}.top{padding:18px 16px}main{padding:16px 16px 40px}.sw a{padding:0 13px;gap:6px;font-size:16px}#found{padding:12px 14px}#tabs{gap:6px}#tabs button{display:block;text-align:center;padding:8px 4px}#tabs button[aria-pressed=true]{padding:6px 2px}#tabs svg{height:auto;width:100%;max-height:40px}#tabs b{font-size:18px;display:block}}
 </style>
 </head>
 <body>
@@ -61,8 +69,11 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 50px}
 <div id="warn" role="status" hidden></div>
 <main>
   <div id="found" hidden></div>
+  <ul id="tot" aria-label="Nombre de bouteilles"></ul>
+  <div id="tabs" role="group" aria-label="Les trois casiers"></div>
   <div id="rack"></div>
-  <div class="sides"><span>← blocs bruns</span><span>rangée du bas laissée vide</span><span>ampoule →</span></div>
+  <p id="dims" hidden></p>
+  <div class="sides" id="sides"><span>← blocs bruns</span><span>rangée du bas laissée vide</span><span>ampoule →</span></div>
   <div id="keys" role="group" aria-label="Sections"></div>
   <div id="sec" aria-live="polite"></div>
   <div class="how">
@@ -70,23 +81,23 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 50px}
     <div><h2>La hauteur dit l'urgence</h2><p>Les bouteilles à boire en premier sont en haut. Plus une bouteille peut attendre, plus elle est bas. La rangée du bas reste vide, à cause de l'humidité du sol.</p></div>
     <div><h2>Une section est pleine ?</h2><p>Couchez la bouteille dans le trou libre le plus proche, en haut de la section voisine. Sa pastille garde la couleur de sa région.</p></div>
     <div><h2>Vérifiez le numéro</h2><p>Le numéro sur l'étiquette de col confirme que c'est la bonne bouteille. Une étiquette avec un cadenas : demandez d'abord.</p></div>
-    <div><h2>Les autres casiers</h2><p>Les blancs sont en face du casier à rouges. Le petit casier aux trous ronds est réservé à la famille.</p></div>
+    <div><h2>Les autres casiers</h2><p>Les blancs et les rosés d'Olivier sont en face du casier à rouges. Le petit casier aux trous ronds est celui des fils : chacun a ses colonnes.</p></div>
   </div>
 </main>
-<script src="place.js?v=8"></script>
+<script src="place.js?v=9"></script>
 <script>
 (function () {
 'use strict';
 var FEED = 'https://script.google.com/macros/s/AKfycby9JpwuCmz_h6d__eS4Su4_tnIpqTdP1cMlRYYpQgt1BQXYuH2VJbQ3clA27YS61Al_tg/exec?api=wines&callback=CAVE_PLAN_CB';
 var STORE = 'cave-liste-v1'; // last good copy, shared with the list
-var P = CavePlace, ZONES = [P.BOX].concat(P.BLOCKS, P.RACK), ALL = [], cur = '', target = null, narrow = matchMedia('(max-width:700px)');
+var tab = 'r', P = CavePlace, ZONES = [P.BOX].concat(P.BLOCKS, P.RACK), ALL = [], cur = '', target = null, narrow = matchMedia('(max-width:700px)');
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function plural(n, w) { return n + ' ' + w + (n > 1 ? 's' : ''); }
 function qty(ws) { return ws.reduce(function (s, w) { return s + w.ids.length; }, 0); }
 function inZone(k) { return ALL.filter(function (w) { return P.zone(w) === k && !P.place(w).hidden; }); }
 function level(w) { return P.LEVELS.some(function (l) { return l.k === w.st; }) ? w.st : 'ready'; }
-function get(k) { return ZONES.concat([P.WHITE]).filter(function (z) { return z.k === k; })[0]; }
+function get(k) { return ZONES.concat(P.WHITES.z, P.SONS.z).filter(function (z) { return z.k === k; })[0]; }
 
 /* ---------- the rack ---------- */
 var CW = 60, RH = 26, ROWS = 16, BX = 132; // column width, row height, width of the brown blocks
@@ -97,12 +108,64 @@ function label(z, x, w, y, h) { // upright on wide screens, turned on phones
   var parts = w < 80 ? z.two || t.split(/[ -]/) : [t];
   return parts.map(function (p, i) { return '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 5 + (i - (parts.length - 1) / 2) * 16) + '" text-anchor="middle" font-size="' + (w < 80 ? 12.5 : w < 120 ? 15.5 : 18) + '" font-weight="700" fill="' + fill + '">' + esc(p) + '</text>'; }).join('');
 }
+function rackOf(k) { var z = get(k); return z && z.rack ? z.rack.k : 'r'; }
 function draw() {
+  var R = { w: P.WHITES, f: P.SONS }[tab];
+  tabs(); $('sides').hidden = !!R; $('dims').hidden = !(R && R.dims); if (R) $('dims').textContent = R.dims || '';
+  if (R) other(R); else reds();
+  $('keys').innerHTML = (R ? R.z : ZONES).map(function (z) { return '<button data-z="' + z.k + '" aria-pressed="' + (cur === z.k) + '">' + (R ? '' : '<i class="dot" style="background:' + z.c + '"></i>') + esc(z.t) + (R ? ' (' + qty(inZone(z.k)) + ')' : '') + '</button>'; }).join('');
+}
+function count(k) { return qty(ALL.filter(function (w) { return rackOf(P.zone(w)) === k; })); }
+function thumb(k) { // the rack in small, on its button
+  var s = '', x = 0, r = function (X, Y, W, H, c) { s += '<rect x="' + X + '" y="' + Y + '" width="' + W + '" height="' + H + '" rx="1.5" fill="' + c + '"/>'; };
+  if (k === 'r') {
+    P.BLOCKS.forEach(function (z, i) { r(0, i * 19, 14, 17, z.c); });
+    P.RACK.forEach(function (z) { if (z.on) return; r(17 + x, 0, z.cols * 5 - 1, 55, z.c); x += z.cols * 5; });
+  } else if (k === 'w') P.WHITES.z.forEach(function (z) { r(x, 0, z.cols * 6 - 1, 55, z.c); x += z.cols * 6; });
+  else { P.SONS.z.forEach(function (z, i) { r(i * 23, 16, 21, 39, '#b9623c'); }); r(69, 0, 21, 14, '#b9623c'); }
+  return '<svg viewBox="0 0 92 56" aria-hidden="true">' + s + '</svg>';
+}
+function tabs() {
+  $('tabs').innerHTML = [['r', 'Rouges'], ['w', P.WHITES.s], ['f', P.SONS.s]].map(function (t) {
+    return '<button data-t="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + thumb(t[0]) + '<b>' + t[1] + '</b><span>' + plural(count(t[0]), 'bouteille') + '</span></button>'; }).join('');
+  var by = P.OWNERS.map(function (o) { return [o, qty(ALL.filter(function (w) { return P.owner(w) === o; }))]; }).filter(function (o) { return o[1]; });
+  $('tot').innerHTML = (by.length > 1 ? [['en cave', qty(ALL)]].concat(by) : []).map(function (o, i) { return '<li><b>' + o[1] + '</b> ' + esc(i ? o[0] : 'en cave, dont') + '</li>'; }).join('');
+}
+/* The whites' rack (hexagons) and the sons' rack (round holes, every other row half a hole to the right). */
+function other(R) {
+  var ph = narrow.matches, cw = R.hex ? CW : 66, rh = R.hex ? RH : 57, N = R.z.reduce(function (n, z) { return n + z.cols; }, 0), fs = ph ? 40 : 22, HB = ph ? 62 : 44;
+  var up = (R.extra || 0) * rh, top = (R.hex ? HB + 6 : 6) + up, bot = top + R.rows * rh + (R.hex ? rh / 2 : 0), W = N * cw + 12, H = bot + 8 + (R.hex ? 0 : HB + 6), x = 6, hot = target ? P.zone(target) : cur, s = '', col0 = 0;
+  R.z.reduce(function (X, z) { s += '<rect x="' + (X + 1) + '" y="' + (top - 2) + '" width="' + (z.cols * cw - 3) + '" height="' + (bot - top + 6) + '" rx="4" fill="#b9623c"/>'; return X + z.cols * cw; }, x); // clay first: a hole can straddle two blocks
+  function cell(cx, cy, dead) { return R.hex ? '<path d="' + hex(cx, cy, cw / 2 - 1.5) + '" fill="' + (dead ? '#c98563' : '#5b2a18') + '" stroke="#d98a5f" stroke-width="2.5"/>' : '<circle cx="' + cx + '" cy="' + cy + '" r="27" fill="#5b2a18" stroke="#d98a5f" stroke-width="3"/>'; }
+  if (R.extra) { // the block on top, at the right
+    var ex = 6 + (N - 3) * cw; s += '<rect x="' + (ex + 1) + '" y="4" width="' + (3 * cw - 3) + '" height="' + (up - 2) + '" rx="5" fill="#b9623c"/>';
+    for (var r = 0; r < R.extra; r++) for (var c = 0; c < 3 - r % 2; c++) s += cell(ex + cw * (c + .5 + r % 2 / 2), 6 + rh * (r + .5));
+    s += '<text x="' + (ex - 14) + '" y="' + (up / 2 + 12) + '" text-anchor="end" font-size="' + (ph ? 32 : 20) + '" fill="#1c1719">Bloc du haut : place en plus</text>';
+  }
+  R.z.forEach(function (z, zi) {
+    var w = z.cols * cw, ws = inZone(z.k), seq = [], put = {}, holes = [], on = hot === z.k, b = '', r, c;
+    ['ask', 'young', 'ready', 'old'].forEach(function (l) { ws.forEach(function (v) { if (level(v) === l) v.ids.forEach(function () { seq.push(v); }); }); });
+    for (r = R.rows - 1; r >= 0; r--) for (c = 0; c < z.cols; c++) if (R.hex || !(r % 2 && zi === R.z.length - 1 && c === z.cols - 1)) holes.push([r, c]);
+    holes.filter(function (h) { return h[0] < R.rows - R.empty; }).forEach(function (h, i) { if (seq[i]) put[h] = seq[i]; });
+    var hy = R.hex ? 4 : bot + 10;
+    b += '<rect x="' + (x + 1) + '" y="' + hy + '" width="' + (w - 3) + '" height="' + (HB - 4) + '" rx="6" fill="' + z.c + '"/><text x="' + (x + w / 2) + '" y="' + (hy + HB / 2 - 2) + '" text-anchor="middle" dominant-baseline="central" font-size="' + fs + '" font-weight="700" fill="' + (z.dark ? '#1c1719' : '#fff') + '">' + esc(z.t) + '</text>';
+    s += '<g class="z" data-z="' + z.k + '" role="button" tabindex="0" aria-label="' + esc(z.t + ', ' + plural(seq.length, 'bouteille')) + '" opacity="' + (hot && !on ? .45 : 1) + '">' + b;
+    holes.forEach(function (h) {
+      var cx = x + cw * (h[1] + .5) + (R.hex ? 0 : h[0] % 2 * cw / 2), cy = top + rh * (h[0] + .5) + (R.hex && (col0 + h[1]) % 2 ? rh / 2 : 0), v = put[h], mine = target && on;
+      s += cell(cx, cy, h[0] >= R.rows - R.empty);
+      if (v) s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R.hex ? 10.5 : 18) + '" fill="' + P.region(v).c + '" stroke="#fff" stroke-width="' + (mine && v === target ? 5 : 2) + '"' + (mine && v !== target ? ' opacity=".35"' : '') + '/>';
+    });
+    s += '<rect class="hit" x="' + (x + 1) + '" y="' + (R.hex ? 4 : top - 2) + '" width="' + (w - 3) + '" height="' + (R.hex ? bot : bot - top + HB + 8) + '" rx="6" fill="#fff" fill-opacity="0"' + (on ? ' stroke="#1c1719" stroke-width="4"' : '') + '/></g>';
+    x += w; col0 += z.cols;
+  });
+  $('rack').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(R.t) + ' vu de face" font-family="Arial,Helvetica,sans-serif"' + (R.hex ? '' : ' style="max-width:860px;margin:0 auto"') + '>' + s + '</svg>';
+}
+function reds() {
   var HD = narrow.matches ? 250 : 48, H = HD + ROWS * RH + RH / 2 + 8, W = BX + P.COLS * CW + 12, x = BX, RL = narrow.matches ? 62 : 48; // RL = ruler under the rack
   var hot = target ? P.zone(target) : cur, s = '';
   function group(z, body, x0, y0, w0, h0) {
     var on = hot === z.k, n = qty(inZone(z.k));
-    return '<g class="z" data-z="' + z.k + '" role="button" tabindex="0" aria-label="' + esc(z.t + ', ' + plural(n, 'bouteille')) + '" opacity="' + (hot && hot !== 'blanc' && !on ? .32 : 1) + '">' + body +
+    return '<g class="z" data-z="' + z.k + '" role="button" tabindex="0" aria-label="' + esc(z.t + ', ' + plural(n, 'bouteille')) + '" opacity="' + (hot && !on ? .32 : 1) + '">' + body +
       '<rect class="hit" x="' + x0 + '" y="' + y0 + '" width="' + w0 + '" height="' + h0 + '" rx="6" fill="#fff" fill-opacity="0"' + (on ? ' stroke="#1c1719" stroke-width="4"' : '') + '/></g>';
   }
   var bh = (ROWS * RH + RH / 2) / 3;
@@ -169,7 +232,6 @@ function draw() {
   });
   s += (narrow.matches ? ['Largeur'] : ['Largeur, en', 'bouteilles']).map(function (t, i) { return '<text x="' + (BX - 10) + '" y="' + (H + (narrow.matches ? RL - 10 : 22 + i * 17)) + '" text-anchor="end" font-size="' + (narrow.matches ? 31 : 14.5) + '" fill="#1c1719">' + t + '</text>'; }).join('');
   $('rack').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (H + RL) + '" role="group" aria-label="Casier à rouges vu de face, avec à gauche les trois blocs bruns et une caisse en bois posée dessus" font-family="Arial,Helvetica,sans-serif">' + s + '</svg>';
-  $('keys').innerHTML = ZONES.concat(inZone('blanc').length ? [P.WHITE] : []).map(function (z) { return '<button data-z="' + z.k + '" aria-pressed="' + (cur === z.k) + '"><i class="dot" style="background:' + z.c + '"></i>' + esc(z.t) + '</button>'; }).join('');
 }
 
 /* ---------- one section and its wines ---------- */
@@ -178,7 +240,7 @@ function line(w) {
   return '<a href="../liste/#vin=' + encodeURIComponent(w.l) + '"' + (target === w ? ' aria-current="true"' : '') + '><span>' + esc(w.n) + (/^\d{4}/.test(w.v) ? ' ' + esc(w.v.slice(0, 4)) : '') + (z0(w) ? ' <small>(demander d\u2019abord)</small>' : '') + '</span><span>' + (w.ids.length > 1 ? '× ' + w.ids.length : '') + '</span></a>';
 }
 function width(z) { // where the section starts and ends, counted from the left
-  var a = 1; P.RACK.some(function (q) { if (q.k === (z.on || z.k)) return true; a += q.cols; });
+  var a = 1; (z.rack ? z.rack.z : P.RACK).some(function (q) { if (q.k === (z.on || z.k)) return true; a += q.cols; });
   return z.at ? '' : '<p><b>Largeur : ' + plural(z.cols, 'bouteille') + (z.cols > 1 ? ' côte à côte' : '') + '</b>, ' + (z.cols > 1 ? 'colonnes ' + a + ' à ' + (a + z.cols - 1) : 'colonne ' + a) + ' en partant de la gauche.' + (z.at2 ? ' ' + z.at2 + '.' : '') + (z.over ? ' Section pleine\u00a0? La suite est ' + z.overAt + '.' : '') + '</p>';
 }
 function section() {
@@ -198,14 +260,15 @@ function found() {
   b.innerHTML = '<div><b>' + esc(target.n + (/^\d{4}/.test(target.v) ? ' ' + target.v.slice(0, 4) : '')) + '</b>' + esc(p.title) + '. ' + esc(p.how) + ' N° ' + esc(target.ids.join(', ')) + '.' + (target.st === 'ask' ? ' <strong>Demandez avant de l\u2019ouvrir.</strong>' : '') + '</div>' +
     '<a class="back" href="../' + (map ? 'carte' : 'liste') + '/#vin=' + encodeURIComponent(target.l) + '">Retour au vin</a>';
 }
-function all() { found(); draw(); section(); }
+function all() { var k = target ? P.zone(target) : cur; if (k) tab = rackOf(k);  found(); draw(); section(); }
 function pick(k, scroll) {
   target = null; cur = k; history.replaceState(null, '', location.pathname); all();
   if (scroll && $('sec').getBoundingClientRect().top > innerHeight - 160) $('sec').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
+$('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (b) { var t = b.dataset.t; target = null; cur = ''; tab = t; history.replaceState(null, '', location.pathname); all(); $('tabs').querySelector('[data-t=' + t + ']').focus({ preventScroll: true }); } });
 $('rack').addEventListener('click', function (e) { var g = e.target.closest('[data-z]'); if (g) pick(g.dataset.z, true); });
-$('rack').addEventListener('keydown', function (e) { var g = e.target.closest('[data-z]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); var k = g.dataset.z; pick(k, true); $('rack').querySelector('[data-z=' + k + ']').focus({ preventScroll: true }); } });
-$('keys').addEventListener('click', function (e) { var g = e.target.closest('[data-z]'); if (g) { var k = g.dataset.z; pick(k, true); $('keys').querySelector('[data-z=' + k + ']').focus({ preventScroll: true }); } });
+$('rack').addEventListener('keydown', function (e) { var g = e.target.closest('[data-z]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); var k = g.dataset.z; pick(k, true); $('rack').querySelector('[data-z="' + k + '"]').focus({ preventScroll: true }); } });
+$('keys').addEventListener('click', function (e) { var g = e.target.closest('[data-z]'); if (g) { var k = g.dataset.z; pick(k, true); $('keys').querySelector('[data-z="' + k + '"]').focus({ preventScroll: true }); } });
 narrow.addEventListener('change', draw);
 addEventListener('hashchange', fromHash);
 function fromHash() {
