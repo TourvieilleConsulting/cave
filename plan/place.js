@@ -38,12 +38,12 @@ var CavePlace = (function () {
   var OWNERS = ['Olivier', 'Arnaud', 'Thierry', 'Thibault', 'Rémy'];
   function de(n) { return (/^[aeéiouh]/i.test(n) ? 'd\u2019' : 'de ') + n; }
   /* The two other racks. dims = not measured yet: the page says so. */
-  var WHITES = { k: 'w', t: 'Casier des blancs et rosés', s: 'Blancs et rosés', hex: 1, rows: 16, empty: 1, dims: 'Taille estimée d\u2019après photo (15 colonnes sur 16 rangées), à mesurer.', z: [
+  var WHITES = { k: 'w', t: 'Casier des blancs et rosés', s: 'Blancs et rosés', hex: 1, rows: 16, empty: 1, dims: 'Disposition provisoire : taille estimée d\u2019après photo, à mesurer.', z: [
     { k: 'blanc', t: 'Blancs secs', c: '#cfc27a', dark: 1, cols: 12, what: 'Tous les blancs secs d\u2019Olivier.' },
     { k: 'rose', t: 'Rosés', c: '#eeb0a6', dark: 1, cols: 3, what: 'Tous les rosés d\u2019Olivier.' }
   ] };
   /* Counted on the photo of 20/12/2026: 4 blocks side by side, 3 high, and one more on top at the right. One block column per son. */
-  var SONS = { k: 'f', t: 'Casier des fils', s: 'Fils', rows: 9, empty: 0, extra: 3, z: OWNERS.slice(1).map(function (n) {
+  var SONS = { k: 'f', t: 'Casier des fils', s: 'Fils', dims: 'Disposition provisoire : la répartition des colonnes sera revue une fois les bouteilles saisies.', rows: 9, empty: 0, extra: 3, z: OWNERS.slice(1).map(function (n) {
     return { k: 'f-' + n, own: n, t: n, c: '#4a3a40', cols: 3, what: 'Toutes les bouteilles ' + de(n) + ' : rouges, blancs, rosés et bulles.' };
   }) };
   WHITES.z.concat(SONS.z).forEach(function (z) { z.rack = SONS.z.indexOf(z) < 0 ? WHITES : SONS; });
