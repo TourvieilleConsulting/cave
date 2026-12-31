@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imprimer une étiquette</title>
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="../liste/icon.png">
+<style>
+@font-face{font-family:"EB Garamond";src:url(../liste/eb-garamond.woff2) format("woff2");font-weight:400 800;font-display:swap}
+:root{color-scheme:light;--ink:#1c1719;--mute:#5d5559;--line:#dcd6d8;--wine:#5a1129;--serif:"EB Garamond",Garamond,Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:18px/1.45 Arial,Helvetica,sans-serif}
+body.sel{padding-bottom:210px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #2E5AAC;outline-offset:2px}
+[hidden]{display:none!important}
+header{background:var(--wine);color:#fff;padding:22px 24px}
+header div{max-width:760px;margin:0 auto}main{max-width:808px;margin:0 auto}
+header a{color:#fff;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px;margin-right:26px}
+h1{font:500 42px/1.05 var(--serif);margin:0 0 4px}
+main{padding:4px 24px 60px}
+section{padding:26px 0 30px;border-bottom:1px solid var(--line)}
+h2{font:600 30px/1.1 var(--serif);margin:0 0 8px}
+p{margin:0 0 12px}.hint{color:var(--mute);font-size:16px}
+.big{border:0;background:var(--wine);color:#fff;border-radius:12px;min-height:58px;padding:8px 24px;font-weight:700;font-size:19px}
+.big:disabled{opacity:.5}
+.alt{border:1.5px solid var(--ink);background:#fff;border-radius:12px;min-height:58px;padding:8px 22px;font-weight:700}
+.act{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.box{background:#f3eff0;border-radius:12px;padding:16px 18px;margin-top:18px}.box p:last-child{margin:0}
+.tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:14px 0 0}
+.tags img{width:100%;display:block;border:1px solid #a89fa3;border-radius:4px}
+#q{width:100%;height:58px;border:1.5px solid #8b8286;border-radius:12px;padding:0 18px;font-size:20px;background:#fff;-webkit-appearance:none;appearance:none}
+.wine{padding:16px 0;border-top:1px solid var(--line)}.wine:first-child{border:0}
+.wine b{font:600 23px/1.15 var(--serif)}.wine small{display:block;font-size:16px;color:var(--mute)}
+.dot{width:15px;height:15px;border-radius:50%;display:inline-block;margin-right:8px}
+.ids{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ids button{border:1.5px solid var(--ink);background:#fff;border-radius:10px;min-height:48px;min-width:84px;padding:0 14px;font-weight:700}
+.ids button[aria-pressed=true]{background:var(--ink);color:#fff}
+#tray{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--ink);padding:12px 24px calc(14px + env(safe-area-inset-bottom));z-index:5}
+#tray>div{max-width:760px;margin:0 auto}
+#thumbs{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px}
+#thumbs button{position:relative;flex:none;border:1px solid #a89fa3;border-radius:4px;padding:0;background:#fff}
+#thumbs img{height:92px;display:block;border-radius:4px}
+#thumbs span{position:absolute;right:4px;top:4px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font:700 20px/28px Arial}
+#tray .act{margin:0}#tray .big{flex:1}
+ol{margin:0;padding-left:24px}li{margin:6px 0}
+dialog{border:0;border-radius:14px;padding:26px;width:min(460px,calc(100vw - 32px));color:inherit}
+dialog::backdrop{background:rgba(28,12,18,.62)}
+dialog input{width:100%;height:56px;border:1.5px solid #8b8286;border-radius:12px;padding:0 16px;font-size:20px;margin-top:6px}
+.err{color:#a3001e;font-weight:700}
+#warn{background:#fff3cf;padding:14px 24px}
+@media(max-width:600px){h1{font-size:34px}main,header,#tray{padding-left:16px;padding-right:16px}.act button{width:100%}.tags{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><div><h1>Imprimer une étiquette</h1>
+  <a href="../liste/">Liste des vins</a>
+  <a href="https://script.google.com/macros/s/AKfycby9JpwuCmz_h6d__eS4Su4_tnIpqTdP1cMlRYYpQgt1BQXYuH2VJbQ3clA27YS61Al_tg/exec?p=ajout" target="_blank" rel="noopener">Ajouter une bouteille</a></div></header>
+<div id="warn" role="alert" hidden></div>
+<main>
+  <section aria-labelledby="h-new"><h2 id="h-new">Nouvelles bouteilles</h2>
+    <div id="new" role="status"><p>Chargement…</p></div></section>
+  <section aria-labelledby="h-old"><h2 id="h-old">Refaire une étiquette abîmée</h2>
+    <p>Tapez le numéro de la bouteille. S'il est illisible, tapez le nom du vin.</p>
+    <input id="q" type="search" aria-label="Numéro ou nom du vin" placeholder="0031 ou Vacqueyras" autocomplete="off" autocorrect="off" enterkeyhint="search">
+    <div id="res" role="status"></div></section>
+  <section id="how" tabindex="-1"><h2>Réglages de l'imprimante</h2>
+    <ol><li>Mettez le papier épais dans l'imprimante HP.</li><li>Choisissez <b>Recto verso</b>, retourner sur le <b>bord long</b>.</li><li>Choisissez la taille réelle, <b>100 %</b>.</li><li>Coupez sur les pointillés et percez le trou sur la petite croix.</li></ol></section>
+</main>
+<div id="tray" hidden><div><div id="thumbs"></div><div class="act"><button class="big" id="go"></button></div></div></div>
+<dialog id="dlg" aria-labelledby="dt"><form method="dialog" id="cf"><h2 id="dt">Code famille</h2><p>Le même code que pour ajouter une bouteille.</p>
+  <input id="code" type="password" autocomplete="current-password" aria-label="Code famille"><p id="cerr" class="err" role="alert"></p>
+  <div class="act"><button class="big" value="ok">Valider</button><button class="alt" type="button" id="cx">Annuler</button></div></form></dialog>
+
+<script src="qrcode.js"></script>
+<script src="tag.js?v=1"></script>
+<script>
+(function () {
+'use strict';
+var EXEC = 'https://script.google.com/macros/s/AKfycby9JpwuCmz_h6d__eS4Su4_tnIpqTdP1cMlRYYpQgt1BQXYuH2VJbQ3clA27YS61Al_tg/exec';
+var WINES = [], BY = {}, STATE = null, SEL = [], CODE = 'caveCode', timer = 0, busy = false, note = '', loaded = false;
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function plain(s) { return String(s || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function plural(n, w) { return n + ' ' + w + (n > 1 ? 's' : ''); }
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return ''; }
+
+/* ---------- talking to the inventory ---------- */
+var seq = 0;
+function read(api) { // JSONP, as on the other pages
+  return new Promise(function (ok, ko) {
+    var cb = 'CAVE_TAG_CB' + (++seq), s = document.createElement('script'), t = setTimeout(fail, 30000);
+    function end() { clearTimeout(t); s.remove(); window[cb] = function () {}; }
+    function fail() { end(); ko(new Error('réseau')); }
+    window[cb] = function (d) { end(); ok(d); };
+    s.onerror = fail; s.src = EXEC + '?api=' + api + '&callback=' + cb + '&t=' + Date.now(); document.head.appendChild(s);
+  });
+}
+function send(msg) { // the family code travels in the body, never in the address
+  return fetch(EXEC, { method: 'POST', body: JSON.stringify(msg) }).then(function (r) { return r.json(); });
+}
+function wines() {
+  return read('wines').then(function (d) {
+    WINES = d.wines || []; BY = {}; loaded = true;
+    WINES.forEach(function (w) { w.hay = plain([w.n, w.p, w.a, w.r, w.c, w.v].join(' ')); w.ids.forEach(function (id) { BY[id] = w; }); });
+    $('warn').hidden = true; search();
+  });
+}
+function state() { return read('etiquettes').then(gotState); }
+function gotState(s) {
+  STATE = s; clearTimeout(timer);
+  if (s.asked) timer = setTimeout(refresh, 60000); // a review is running: look again every minute
+  if (loaded && s.todo.some(function (id) { return !BY[id]; })) return wines().then(drawNew, drawNew);
+  drawNew();
+}
+function refresh() { state().catch(function () { timer = setTimeout(refresh, 60000); }); }
+
+/* Runs an action that needs the family code; asks for it once, then remembers it on this device. */
+function withCode(msg) {
+  var c = store(CODE);
+  return (c ? Promise.resolve(c) : ask('')).then(function go(code) {
+    if (!code) return null;
+    msg.code = code;
+    return send(msg).then(function (r) {
+      if (r.error === 'code') return ask('Code incorrect.').then(go);
+      if (r.error) throw new Error(r.error);
+      store(CODE, code); return r;
+    });
+  });
+}
+function ask(err) {
+  return new Promise(function (ok) {
+    var d = $('dlg'), done = false;
+    function end(v) { if (!done) { done = true; d.onclose = null; ok(v); } }
+    $('cerr').textContent = err; $('code').value = ''; d.returnValue = '';
+    d.onclose = function () { end(d.returnValue === 'ok' ? $('code').value.trim() : ''); };
+    $('cx').onclick = function () { d.close(''); };
+    d.showModal(); $('code').focus();
+  });
+}
+function act(msg, bad) {
+  if (busy) return; busy = true; note = ''; drawNew();
+  withCode(msg).then(function (r) { busy = false; if (r) { note = r.note || ''; return gotState(r); } drawNew(); })
+    .catch(function () { busy = false; note = bad; drawNew(); });
+}
+
+/* ---------- new bottles ---------- */
+function drawNew() {
+  if (!STATE) return;
+  var ids = STATE.todo.filter(function (id) { return BY[id]; }), h = '', dis = busy ? ' disabled' : '';
+  if (ids.length) {
+    h += '<p>' + (ids.length > 1 ? ids.length + ' étiquettes sont prêtes.' : 'Une étiquette est prête.') + '</p><div class="tags">' +
+      ids.map(function (id) { return '<img alt="' + esc('Étiquette ' + id + ', ' + CaveTag.label(BY[id]).name) + '" src="' + shot(id) + '">'; }).join('') + '</div>' +
+      '<div class="act"><button class="big" data-a="print"' + dis + '>Imprimer ' + (ids.length > 1 ? 'ces ' + ids.length + ' étiquettes' : 'cette étiquette') + '</button>' +
+      '<button class="alt" data-a="done"' + dis + '>C\'est imprimé</button></div><p class="hint" style="margin-top:10px">« C\'est imprimé » les retire d\'ici.</p>';
+  }
+  if (STATE.uploads) {
+    h += '<div class="box"><p><b>' + plural(STATE.uploads, 'envoi') + ' de photos en attente.</b></p>';
+    if (STATE.asked) h += '<p>Vérification demandée à ' + esc(STATE.asked) + '. Les étiquettes apparaîtront ici, en général en moins d\'une heure. Vous pouvez fermer la page.</p>';
+    else if (STATE.canAsk) h += '<p>Avez-vous ajouté toutes vos bouteilles ?</p><div class="act"><button class="big" data-a="review"' + dis + '>Demander la vérification</button></div>';
+    else h += '<p>Elles seront vérifiées dimanche soir.</p>';
+    h += '</div>';
+  }
+  if (!h) h = '<p>Aucune nouvelle étiquette à imprimer.</p>';
+  if (note) h += '<p class="err" style="margin-top:14px">' + esc(note) + '</p>';
+  $('new').innerHTML = h;
+}
+$('new').onclick = function (e) {
+  var b = e.target.closest('[data-a]'); if (!b) return;
+  var ids = STATE.todo.filter(function (id) { return BY[id]; });
+  if (b.dataset.a === 'print') print(ids);
+  if (b.dataset.a === 'done') act({ action: 'printed', ids: ids }, 'Cela n\'a pas été enregistré. Réessayez.');
+  if (b.dataset.a === 'review') act({ action: 'review' }, 'La demande n\'est pas partie. Réessayez.');
+};
+
+/* ---------- damaged tag ---------- */
+function search() {
+  var q = $('q').value.trim(), out = [];
+  if (!q) { $('res').innerHTML = ''; return; }
+  if (!loaded) { $('res').innerHTML = '<p style="margin-top:14px">Chargement…</p>'; return; }
+  var num = q.replace(/^n\s*[°o]?\s*/i, ''), id = /^\d{1,4}$/.test(num) ? ('000' + num).slice(-4) : '';
+  if (id && BY[id]) out.push(BY[id]);
+  if (!id || num.length === 4) {
+    var t = plain(q).split(/\s+/);
+    WINES.forEach(function (w) { if (out.indexOf(w) < 0 && t.every(function (x) { return w.hay.indexOf(x) >= 0; })) out.push(w); });
+  }
+  if (!out.length) { $('res').innerHTML = '<p style="margin-top:16px">' + (id ? 'Pas de bouteille ' + id + ' dans la cave. Elle a peut-être été ouverte.' : 'Aucun vin trouvé. Essayez un autre mot.') + '</p>'; return; }
+  var many = out.length > 30; if (many) out = out.slice(0, 30);
+  $('res').innerHTML = '<p class="hint" style="margin-top:14px">Touchez le numéro de la bouteille. S\'il y en a plusieurs, choisissez celui qui manque dans le casier.</p>' + out.map(function (w) {
+    var L = CaveTag.label(w);
+    return '<div class="wine"><b><i class="dot" style="background:' + L.col + '"></i>' + esc(w.n) + '</b><small>' + esc([w.v, w.p, w.a].filter(Boolean).join(', ')) + '</small><div class="ids">' +
+      w.ids.map(function (i) { return '<button data-id="' + i + '" aria-pressed="' + (SEL.indexOf(i) >= 0) + '">' + i + '</button>'; }).join('') + '</div></div>';
+  }).join('') + (many ? '<p class="hint">Il y en a d\'autres. Ajoutez un mot pour préciser.</p>' : '');
+}
+$('q').oninput = search;
+$('res').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) toggle(b.dataset.id); };
+$('thumbs').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) toggle(b.dataset.id); };
+function toggle(id) { var i = SEL.indexOf(id); if (i < 0) SEL.push(id); else SEL.splice(i, 1); tray(); [].forEach.call($('res').querySelectorAll('[data-id="' + id + '"]'), function (b) { b.setAttribute('aria-pressed', i < 0); }); }
+function tray() {
+  $('tray').hidden = !SEL.length; document.body.className = SEL.length ? 'sel' : '';
+  $('thumbs').innerHTML = SEL.map(function (id) { return '<button data-id="' + id + '" aria-label="Retirer l\'étiquette ' + id + '"><img alt="" src="' + shot(id) + '"><span aria-hidden="true">×</span></button>'; }).join('');
+  $('go').textContent = 'Imprimer ' + plural(SEL.length, 'étiquette');
+}
+$('go').onclick = function () { print(SEL); };
+var shots = {};
+function shot(id) { return shots[id] || (shots[id] = CaveTag.front(id, BY[id]).toDataURL('image/png')); }
+
+/* ---------- printing ---------- */
+var last = '';
+function print(ids) { // all in one go inside the tap, otherwise Safari blocks the new tab
+  var blob = CaveTag.pdf(ids.map(function (id) { return { id: id, w: BY[id] }; }));
+  var file = window.File ? new File([blob], 'Etiquettes ' + ids[0] + (ids.length > 1 ? ' et suivantes' : '') + '.pdf', { type: 'application/pdf' }) : null;
+  var ios = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && file && navigator.canShare && navigator.canShare({ files: [file] })) { // share sheet: "Imprimer" is one tap away
+    navigator.share({ files: [file] }).catch(function (e) { if (e.name !== 'AbortError') open(blob); });
+  } else open(blob);
+}
+function open(blob) {
+  if (last) URL.revokeObjectURL(last);
+  last = URL.createObjectURL(blob);
+  if (!window.open(last, '_blank')) location.href = last;
+}
+
+/* ---------- start ---------- */
+function start() {
+  wines().then(state).catch(function () {
+    $('warn').innerHTML = 'L\'inventaire ne répond pas. <button class="alt" id="retry">Réessayer</button>'; $('warn').hidden = false;
+    if (!STATE) $('new').innerHTML = ''; $('retry').onclick = function () { $('warn').hidden = true; start(); };
+  });
+}
+start();
+document.addEventListener('visibilitychange', function () { if (!document.hidden && STATE && !busy) refresh(); });
+})();
+</script>
+</body>
+</html>
