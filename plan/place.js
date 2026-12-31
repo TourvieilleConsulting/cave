@@ -130,5 +130,24 @@ var CavePlace = (function () {
         (b.m ? '<div style="overflow-wrap:anywhere">« ' + esc(b.m) + ' »</div>' : '') + '</div>';
     }).join('');
   }
-  return { stars: stars, opened: opened, EMPTY: EMPTY, COLS: COLS, BULB: BULB, RACK: RACK, BLOCKS: BLOCKS, BOX: BOX, WHITES: WHITES, SONS: SONS, OWNERS: OWNERS, owner: owner, de: de, region: function (w) { return BY[region(w)]; }, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
+  /* Filters shared by the list and the map: type of wine, and dishes found in the sheet's "Accords" column. */
+  var TYPES = ['Rouge', 'Blanc', 'Rosé', 'Bulles', 'Doux et liquoreux', 'Liqueur'];
+  function type(w) {
+    var c = w.col || '';
+    return /pétillant|mousseux|champagne/i.test(c) ? 'Bulles' : /liqueur$/i.test(c) ? 'Liqueur' : /liquoreux|doux|muté/i.test(c) ? 'Doux et liquoreux' : /ros/i.test(c) ? 'Rosé' : /blanc/i.test(c) ? 'Blanc' : 'Rouge';
+  }
+  var DISHES = [
+    ['Grillades', /grill|barbecue|burger|entrecôte|bistecca/i],
+    ['Viandes rouges et plats mijotés', /bœuf|boeuf|viandes? rouges?|viandes rôties|entrecôte|bistecca|brasato|daube|goulasch|ragoût|repas du quotidien/i],
+    ['Agneau', /agneau|gigot|tajine/i],
+    ['Gibier', /gibier|sanglier/i],
+    ['Volaille, canard, veau, porc', /volaille|poulet|canard|magret|cassoulet|veau|porc|viandes blanches/i],
+    ['Poisson et fruits de mer', /poisson|fruits de mer|crustacé|huître|saumon|coquillage/i],
+    ['Pâtes, pizza, risotto', /pâtes|pizza|risotto/i],
+    ['Charcuterie et apéritif', /charcuterie|salumi|apéritif|rillettes|tapenade/i],
+    ['Fromage, fondue, raclette', /fromage|fondue|raclette|pecorino/i],
+    ['Foie gras et desserts', /foie gras|dessert|chocolat|tarte|gâteau|fruits secs|kir/i]
+  ];
+  function dishes(w) { return /ne pas ouvrir/i.test(w.acc || '') ? [] : DISHES.filter(function (d) { return d[1].test(w.acc || ''); }).map(function (d) { return d[0]; }); }
+  return { TYPES: TYPES, type: type, DISHES: DISHES, dishes: dishes, stars: stars, opened: opened, EMPTY: EMPTY, COLS: COLS, BULB: BULB, RACK: RACK, BLOCKS: BLOCKS, BOX: BOX, WHITES: WHITES, SONS: SONS, OWNERS: OWNERS, owner: owner, de: de, region: function (w) { return BY[region(w)]; }, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
 })();

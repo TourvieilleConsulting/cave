@@ -5,23 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>La cave sur la carte</title>
 <style>
-:root{--ink:#1b1d21;--mute:#5d6168;--line:#e2ddd4;--bg:#fbf9f5;--acc:#2E5AAC;--sea:#dde7ec}
+:root{--ink:#1b1d21;--mute:#5d6168;--line:#e2ddd4;--bg:#fbf9f5;--acc:#2E5AAC;--sea:#dde7ec;--wine:#5a1129}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%}
 body{display:flex;flex-direction:column;overflow:hidden}
-header{padding:10px 14px 8px;background:#fff;border-bottom:1px solid var(--line);z-index:5}
+header{padding:10px 14px 8px;background:#fff;border-bottom:1px solid var(--line);z-index:8}
 h1{margin:0;font-size:20px;color:var(--acc)}
 .sw{float:right;display:flex;border:1px solid var(--line);border-radius:12px;padding:3px;margin-left:12px}
 .sw a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:16px}
 .sw a[aria-current]{background:#5a1129;color:#fff;font-weight:700}.sw svg{width:18px;height:18px}
-@media (max-width:480px){.sw a{padding:0 11px;font-size:15px}}
-.row{clear:both}
-.sub{color:var(--mute);font-size:13px;margin:2px 0 8px}
-.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
-.row::-webkit-scrollbar{display:none}
-.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.chip .dot{width:11px;height:11px;border-radius:50%}
-.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+@media (max-width:480px){.sw a{padding:0 11px;font-size:15px}.sw{float:none;margin:0;width:max-content}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+header{position:relative}
+.sub{color:var(--mute);font-size:14px;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:40px}
+.lk{border:0;background:none;padding:0;min-height:40px;font:inherit;font-size:15px;color:var(--wine);text-decoration:underline;text-underline-offset:4px;cursor:pointer;white-space:nowrap}
+button{touch-action:manipulation}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}[hidden]{display:none!important}
+/* One look for every filter: .fb = button, .menu = its choices, .opt = one choice (same as in the list) */
+.bar{clear:both;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:2px}
+.fb{display:flex;align-items:center;gap:9px;height:44px;padding:0 14px;border:1px solid #a89fa3;border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:15px;white-space:nowrap;cursor:pointer}
+.fb span{overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.fb::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);flex:none}
+.fb[aria-expanded=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.fb.on{background:var(--wine);border-color:var(--wine);color:#fff;font-weight:700}
+#open::after,#b-bu::after{display:none}#open{display:none}#open svg{width:18px;height:18px}
+.fac{position:relative}
+.menu{position:absolute;left:0;top:50px;min-width:250px;max-height:calc(100vh - var(--hh,130px) - 12px);max-height:calc(100dvh - var(--hh,130px) - 12px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.2);padding:6px 14px}
+.menu h3{display:none}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;cursor:pointer;font-size:16px;white-space:nowrap;border:0;background:none;padding:0;color:inherit;text-align:left;font-family:inherit}
+.opt input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;border:1.5px solid #8b8286;border-radius:6px;flex:none;background:#fff center/14px no-repeat}
+.opt input:checked{background-color:var(--wine);border-color:var(--wine);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 7.5l3.5 3.5L12 3.5' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E")}
+.opt span{flex:1}.opt small{color:var(--mute);font-size:14px;padding-left:12px}.opt.nil{opacity:.45}
+.opt .dot{width:13px;height:13px;border-radius:50%;flex:none}
+.dh,.df{display:none}
+#filters,#facets{display:contents}
+.veil{position:fixed;inset:0;background:rgba(28,12,18,.35);z-index:8}
+@media (max-width:999px){
+  #open{display:flex}
+  #filters{display:none;position:fixed;z-index:9;top:0;bottom:0;left:0;width:min(380px,92vw);background:#fff;padding:0 22px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #filters.on{display:block}
+  .dh{display:flex;position:sticky;top:0;background:#fff;justify-content:space-between;align-items:center;padding:14px 0 8px;z-index:1}
+  .dh h2{font-size:22px;margin:0}
+  .df{display:block;position:sticky;bottom:0;background:#fff;padding:12px 0 calc(18px + env(safe-area-inset-bottom))}
+  .big{width:100%;border:0;background:var(--wine);color:#fff;border-radius:10px;min-height:48px;font:inherit;font-weight:700;cursor:pointer}
+  .fac{border-bottom:1px solid var(--line);padding:12px 0 8px}.fac:last-child{border:0}
+  .fac .fb{display:none}
+  .fac .menu,.fac .menu[hidden]{display:block!important;position:static;max-height:none;border:0;box-shadow:none;padding:0;border-radius:0}
+  .fac .menu h3{display:block;margin:0 0 2px;font-size:17px}
+  .fac .opt{white-space:normal;line-height:1.2}
+}
+/* going to a region moves the map and filters nothing, so it sits on the map */
+#nav{position:absolute;left:12px;top:12px;right:12px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;pointer-events:none}
+#go{position:relative;pointer-events:auto}#go .fb{border-color:var(--line);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+#go .menu{max-height:calc(100vh - var(--hh,130px) - 76px);max-height:calc(100dvh - var(--hh,130px) - 76px)}
 #map{position:relative;flex:1;overflow:hidden;touch-action:none;background:var(--sea);cursor:grab}
 #map.drag{cursor:grabbing}
 #svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -38,11 +72,11 @@ h1{margin:0;font-size:20px;color:var(--acc)}
 .clu.sm{padding:0;width:34px;height:34px;justify-content:center;font-size:14px}
 .zb{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;z-index:4}
 .zb button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font:700 22px Arial;color:var(--ink);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
-#place{position:absolute;left:12px;top:12px;z-index:4;background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:700;box-shadow:0 1px 6px rgba(0,0,0,.2);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);pointer-events:none}
+#place{min-height:44px;background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:700;box-shadow:0 1px 6px rgba(0,0,0,.2);display:flex;align-items:center;gap:8px;max-width:100%;pointer-events:none}
 #place[hidden]{display:none}#place .dot{width:12px;height:12px;border-radius:50%;flex:none}#place span.s{color:#5d6168;font-weight:400}
 #hint{position:absolute;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));background:rgba(255,255,255,.92);border-radius:10px;padding:7px 10px;font-size:13px;color:var(--mute);max-width:60%;z-index:4}
 #card{position:absolute;z-index:6;background:#fff;box-shadow:0 -4px 24px rgba(0,0,0,.18);overflow:auto;-webkit-overflow-scrolling:touch}
-@media (min-width:760px){#card{top:12px;right:12px;bottom:12px;width:390px;border-radius:16px}}
+@media (min-width:760px){#card{top:calc(var(--hh,130px) + 12px);right:12px;bottom:12px;width:390px;border-radius:16px}}
 @media (max-width:759px){#card{left:0;right:0;bottom:0;max-height:72%;border-radius:18px 18px 0 0}}
 #card[hidden]{display:none}
 .ch{padding:18px 18px 16px;color:#fff;position:relative}
@@ -77,14 +111,22 @@ h3{font-size:16px;margin:18px 0 8px}
     <a href="./" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10 18.5S3.5 12 3.5 7.8a6.5 6.5 0 0 1 13 0C16.5 12 10 18.5 10 18.5z"/><circle cx="10" cy="7.8" r="2.2"/></svg>Carte</a>
     <a href="../plan/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h16v14H2zM7.3 3v14M12.6 3v14M2 10h16"/></svg>Cave</a></nav>
   <h1>La cave sur la carte</h1>
-  <div class="sub" id="sub">Chargement des vins…</div>
-  <div class="row" id="zones"></div>
-  <div class="row" id="filters"></div>
+  <div class="sub"><span id="sub" role="status">Chargement des vins…</span><button class="lk" id="tolist" hidden>Tous les vins en liste</button></div>
+  <div class="bar" id="bar" hidden>
+    <button class="fb" id="open" aria-expanded="false" aria-controls="filters"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 5h16M5 10h10M8 15h4"/></svg><span id="opent">Filtres</span></button>
+    <div class="veil" id="veil" hidden></div>
+    <div id="filters" role="group" aria-label="Filtres">
+      <div class="dh"><h2>Filtres</h2><button class="lk" data-reset>Tout effacer</button></div>
+      <div id="facets"></div>
+      <div class="df"><button class="big" id="show">Voir la carte</button></div>
+    </div>
+    <button class="lk" id="reset" data-reset hidden>Tout effacer</button>
+  </div>
 </header>
 <div id="map">
   <svg id="svg" aria-label="Carte des vignobles"><rect id="sea" x="-1e5" y="-1e5" width="2e5" height="2e5" fill="#dde7ec"/><g id="world"></g></svg>
   <div id="labels"></div>
-  <div id="place" hidden></div>
+  <div id="nav"><div id="go" hidden><button class="fb" id="gob" aria-expanded="false" aria-controls="gom"><span>Aller à une région</span></button><div class="menu" id="gom" hidden></div></div><div id="place" hidden></div></div>
   <div id="pins"></div>
   <div class="zb"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zhome" aria-label="Toute la carte">⌂</button></div>
   <div id="hint">Touchez une région, puis une sous-région, puis un vin. Glisser pour déplacer, pincer ou + / − pour zoomer.</div>
@@ -92,7 +134,7 @@ h3{font-size:16px;margin:18px 0 8px}
 <aside id="card" hidden></aside>
 <script src="geo.js?v=7"></script>
 <script src="locate.js?v=6"></script>
-<script src="../plan/place.js?v=11"></script>
+<script src="../plan/place.js?v=12"></script>
 <script>
 (function () {
 'use strict';
@@ -117,6 +159,7 @@ function groupOf(w) {
 }
 function mix(h, t) { var c = [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); });
   return '#' + c.map(function (v) { return ('0' + Math.round(v + (255 - v) * t).toString(16)).slice(-2); }).join(''); }
+function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 var NS = 'http://www.w3.org/2000/svg';
 function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
@@ -273,22 +316,34 @@ mapEl.addEventListener('click', function (e) {
 });
 
 /* ---------- data ---------- */
-var WINES = [], OFF = [], FILTER = 'all', SEL = null;
+var WINES = [], OFF = [], SEL = null;
 var locate = CaveLocate.make(GEO);
-var FILTERS = [['all', 'Tous les vins'], ['day', 'Pour tous les jours'], ['occ', 'Pour une occasion'], ['old', 'À boire en premier'], ['et', '4 étoiles et plus'], ['bu', 'Déjà ouverts']];
 var FORM = '';
+/* Same filters and same words as in the list. Several choices in one filter = either one; several filters = all of them.
+   BU = "Déjà ouverts": wines opened at least once, also those no longer in the cellar; off by default. */
+var F = {}, BU = false, OPEN = '', LISTED = false;
+var STATUS = { ready: 'Prête à boire', old: 'À boire en premier', young: 'À attendre' };
+var OCC = { day: 'Pour tous les jours', occ: 'Pour une occasion', ask: "À demander d'abord" };
+var FACETS = [
+  { k: 'occ', t: 'Occasion', get: function (w) { return [w.st === 'ask' ? 'ask' : /^occasion/i.test(w.cat || '') ? 'occ' : 'day']; }, order: ['day', 'occ', 'ask'], name: function (v) { return OCC[v]; } },
+  { k: 'type', t: 'Couleur', get: function (w) { return [CavePlace.type(w)]; }, order: CavePlace.TYPES },
+  { k: 'dish', t: 'Plat', long: 'Avec quel plat', get: CavePlace.dishes, order: CavePlace.DISHES.map(function (d) { return d[0]; }) },
+  { k: 'st', t: 'Quand la boire', get: function (w) { return inCave(w) && STATUS[w.st] ? [w.st] : []; }, order: ['ready', 'old', 'young'], name: function (v) { return STATUS[v]; } },
+  { k: 'et', t: 'Étoiles', one: 1, get: function (w) { return !w.et ? [] : ['4', '3', '1'].filter(function (n) { return w.et >= +n; }); }, order: ['4', '3', '1'], name: function (v) { return v === '1' ? 'Déjà noté' : v + ' étoiles et plus'; } },
+  { k: 'own', t: 'Propriétaire', get: function (w) { return [CavePlace.owner(w)]; }, order: CavePlace.OWNERS },
+  { k: 'bu', t: 'Déjà ouverts', one: 1, get: function (w) { return w.bu.length ? ['1'] : []; }, order: ['1'], name: function () { return 'Seulement les vins déjà ouverts'; } }
+];
+function every() { return WINES.concat(OFF); }
 function inCave(w) { return w.ids.length > 0; } // wines whose bottles are all gone only show with "Déjà ouverts"
-function shown(w) { return FILTER === 'bu' ? w.bu.length > 0 : inCave(w); }
-var TINT = '', OWN = '';
-function tintOf(w) { var c = w.col || ''; return /pétillant|mousseux|champagne/i.test(c) ? 'Bulles' : /liqueur|liquoreux|doux|muté/i.test(c) ? 'Doux' : /ros/i.test(c) ? 'Rosé' : /blanc/i.test(c) ? 'Blanc' : 'Rouge'; }
-function pass(w) {
-  if (TINT && tintOf(w) !== TINT || OWN && CavePlace.owner(w) !== OWN || !shown(w)) return false;
-  if (FILTER === 'day') return /^quotidien/i.test(w.cat || '') && w.st !== 'ask';
-  if (FILTER === 'occ') return /^occasion/i.test(w.cat || '') && w.st !== 'ask';
-  if (FILTER === 'old') return w.st === 'old';
-  if (FILTER === 'et') return w.et >= 4;
-  return true;
+function shown(w) { return BU ? w.bu.length > 0 : inCave(w); }
+function pass(w, skip) {
+  return shown(w) && FACETS.every(function (f) {
+    var on = F[f.k]; if (f.k === 'bu' || f.k === skip || !on || !on.length) return true;
+    return f.get(w).some(function (v) { return on.indexOf(v) >= 0; });
+  });
 }
+function passing(ws) { return ws.filter(function (w) { return pass(w); }); }
+function plural(n, w) { return n + ' ' + w + (n > 1 ? 's' : ''); }
 window.CAVE_CB = function (data) {
   clearTimeout(window.__caveTimer);
   WINES = []; OFF = [];
@@ -300,10 +355,8 @@ window.CAVE_CB = function (data) {
     if (w.sub && w.sub.r) w.clu = w.sub.r; // Italian wines: bubble per Italian wine region
     if (L) { w.xy = L.xy; w.how = L.how; WINES.push(w); } else OFF.push(w);
   });
-  var n = WINES.concat(OFF).filter(inCave).length, b = 0;
-  WINES.concat(OFF).forEach(function (w) { b += w.ids.length; });
-  document.getElementById('sub').textContent = n + ' vins, ' + b + ' bouteilles en cave en ce moment.';
-  buildChips(); spread(); render();
+  $('bar').hidden = $('go').hidden = $('tolist').hidden = false;
+  drawFilters(); spread(); render();
   var q = location.hash.match(/vin=(\d+)/); if (q) { var w = find(q[1]); if (w) select(w, true); }
 };
 function inRing(pt, ring) {
@@ -351,38 +404,100 @@ function spread() {
   }
 }
 
-function buildChips() {
-  var zones = document.getElementById('zones'); zones.innerHTML = '';
-  var groups = {};
-  WINES.filter(inCave).forEach(function (w) { (groups[w.group] = groups[w.group] || { c: w.colour, w: [] }).w.push(w); });
-  var order = ['Bordeaux', 'Bourgogne', 'Rhône', 'Languedoc', 'Sud-Ouest', 'Autres régions de France', 'Italie'];
-  var keys = Object.keys(groups).sort(function (a, b) { var ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
-  chip(zones, 'France', null, function () { zoomTo(FRANCE, .04); });
-  keys.forEach(function (k) { chip(zones, k === 'Rhône' ? 'Vallée du Rhône' : k, groups[k].c, function () { var ws = groups[k].w; zoomLevel(bbox(ws), ws.length > 3 ? 2 : 3); }); });
-  if (OFF.length) chip(zones, 'Ailleurs dans le monde', ETR, function () { showList(OFF.filter(shown), 'Ailleurs dans le monde'); });
-  chip(zones, 'Liste des vins', null, function () { showList(WINES.concat(OFF).filter(pass), FILTER === 'bu' ? 'Déjà ouverts' : 'Tous les vins'); });
-  var f = document.getElementById('filters'); f.innerHTML = '';
-  FILTERS.forEach(function (x) {
-    if (x[0] === 'et' && !WINES.concat(OFF).some(function (w) { return w.et >= 4; })) return; // nothing rated yet
-    if (x[0] === 'bu' && !WINES.concat(OFF).some(function (w) { return w.bu.length; })) return;
-    var c = chip(f, x[1], null, function () { FILTER = x[0]; [].forEach.call(f.querySelectorAll('button'), function (n) { n.classList.remove('on'); }); c.classList.add('on'); spread(); render(); });
-    if (x[0] === FILTER) c.classList.add('on');
-  });
-  var every = WINES.concat(OFF);
-  function pickOne(label, vals, get, set, now) { // a list of values, as a chip
-    vals = vals.filter(function (v) { return every.some(function (w) { return get(w) === v; }); }); if (vals.length < 2) return;
-    var s = document.createElement('select'); s.className = 'chip' + (now ? ' on' : ''); s.setAttribute('aria-label', label);
-    s.innerHTML = '<option value="">' + label + '</option>' + vals.map(function (v) { return '<option' + (v === now ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('');
-    s.onchange = function () { set(s.value); s.classList.toggle('on', !!s.value); render(); }; f.appendChild(s);
+/* ---------- filters ---------- */
+function drawFilters() {
+  var all = every(), menu = OPEN && $('facets').querySelector('.menu:not([hidden])'), top = menu ? menu.scrollTop : 0, act = document.activeElement && document.activeElement.id, n = 0;
+  $('facets').innerHTML = FACETS.map(function (f) {
+    var isBu = f.k === 'bu', on = isBu ? (BU ? ['1'] : []) : F[f.k] || [], cnt = {};
+    all.forEach(function (w) { if (isBu || shown(w)) f.get(w).forEach(function (v) { cnt[v] = cnt[v] || 0; if (isBu || pass(w, f.k)) cnt[v]++; }); });
+    var vals = f.order.filter(function (v) { return v in cnt || on.indexOf(v) >= 0; });
+    if (vals.length < (f.one || on.length ? 1 : 2)) return ''; // nothing to choose from
+    n += on.length;
+    function name(v) { return f.name ? f.name(v) : v; }
+    var txt = isBu || !on.length ? f.t : on.length === 1 ? name(on[0]) : f.t + ' (' + on.length + ')';
+    return '<div class="fac"><button class="fb' + (on.length ? ' on' : '') + '" id="b-' + f.k + '" data-m="' + f.k + '" ' + (isBu ? 'aria-pressed="' + BU : 'aria-expanded="' + (OPEN === f.k)) + '" aria-label="' + esc(f.t + (on.length ? ' : ' + on.map(name).join(', ') : '')) + '"><span>' + esc(txt) + '</span></button>' +
+      '<div class="menu" role="group" aria-label="' + esc(f.long || f.t) + '"' + (OPEN === f.k ? '' : ' hidden') + '><h3>' + esc(f.long || f.t) + '</h3>' + vals.map(function (v, i) {
+        var c = on.indexOf(v) >= 0;
+        return '<label class="opt' + (cnt[v] || c ? '' : ' nil') + '"><input type="checkbox" id="f-' + f.k + i + '" data-k="' + f.k + '" value="' + esc(v) + '"' + (c ? ' checked' : '') + '><span>' + esc(name(v)) + '</span><small>' + (cnt[v] || 0) + '</small></label>';
+      }).join('') + '</div></div>';
+  }).join('');
+  menu = $('facets').querySelector('.menu:not([hidden])'); if (menu) menu.scrollTop = top;
+  if (act && /^[bf]-/.test(act) && $(act)) $(act).focus({ preventScroll: true });
+
+  // result line
+  var pool = all.filter(shown), ws = passing(all), off = passing(OFF).length, b = 0;
+  ws.forEach(function (w) { b += BU ? w.bu.length : w.ids.length; });
+  var kind = BU ? ' déjà ouvert' + (ws.length > 1 ? 's' : '') : '';
+  $('sub').textContent = !ws.length ? 'Aucun vin ne correspond : enlevez un filtre.' :
+    (ws.length < pool.length ? plural(ws.length, 'vin') + ' sur ' + pool.length + (BU ? ' déjà ouverts' : '') : plural(ws.length, 'vin') + kind) + ', ' + plural(b, 'bouteille') + (BU || ws.length < pool.length ? '' : ' en cave') +
+    (off && ws.length < pool.length ? ' (' + (off === ws.length ? 'hors de la carte' : off + ' hors de la carte') + ')' : '');
+  $('tolist').hidden = !ws.length; $('tolist').textContent = n ? (ws.length > 1 ? 'Voir ces vins en liste' : 'Voir ce vin') : 'Tous les vins en liste';
+  $('opent').textContent = n ? 'Filtres (' + n + ')' : 'Filtres'; $('open').classList.toggle('on', n > 0);
+  $('reset').hidden = !n; $('show').textContent = ws.length ? 'Voir ' + plural(ws.length, 'vin') + ' sur la carte' : 'Aucun vin';
+  regions(pool);
+}
+/* after a change of filter: redraw, and if no matching wine is left in the frame, go where there are some */
+function changed() {
+  drawFilters(); spread();
+  if (LISTED && cardOpen()) listAll();
+  var ws = passing(WINES), z = size();
+  if (ws.length && !ws.some(function (w) { var p = scr(w.xy); return p[0] > 0 && p[1] > 0 && p[0] < z.w && p[1] < z.h; })) {
+    if (ws.some(function (w) { return !w.c || w.c === 'France'; })) zoomTo(FRANCE, .04); else zoomLevel(bbox(ws), ws.length > 3 ? 2 : 3);
   }
-  pickOne('Toutes les couleurs', ['Rouge', 'Blanc', 'Rosé', 'Bulles', 'Doux'], tintOf, function (v) { TINT = v; }, TINT);
-  pickOne('Tous les propriétaires', CavePlace.OWNERS, CavePlace.owner, function (v) { OWN = v; }, OWN);
+  render();
 }
-function chip(parent, text, colour, fn) {
-  var b = document.createElement('button'); b.className = 'chip';
-  b.innerHTML = (colour ? '<span class="dot" style="background:' + colour + '"></span>' : '') + esc(text);
-  b.onclick = fn; parent.appendChild(b); return b;
+function openMenu(k) {
+  OPEN = k;
+  [].forEach.call(document.querySelectorAll('.fac,#go'), function (d) {
+    var b = d.querySelector('.fb'), on = (b.dataset.m || 'go') === k, m = d.querySelector('.menu');
+    if (b.dataset.m !== 'bu') b.setAttribute('aria-expanded', on);
+    m.hidden = !on; m.style.left = '';
+    if (on) { var x = m.getBoundingClientRect().right - innerWidth + 12; if (x > 0) m.style.left = -x + 'px'; }
+  });
 }
+function drawer(on) { $('filters').classList.toggle('on', on); $('veil').hidden = !on; $('open').setAttribute('aria-expanded', on); }
+$('facets').addEventListener('click', function (e) { var b = e.target.closest('.fb'); if (!b) return;
+  if (b.dataset.m === 'bu') { BU = !BU; openMenu(''); changed(); } else openMenu(OPEN === b.dataset.m ? '' : b.dataset.m); });
+$('facets').addEventListener('change', function (e) {
+  var k = e.target.dataset.k, v = e.target.value; if (!k) return;
+  if (k === 'bu') BU = e.target.checked;
+  else { F[k] = (F[k] || []).filter(function (x) { return x !== v; }); if (e.target.checked) F[k].push(v); }
+  changed();
+});
+[].forEach.call(document.querySelectorAll('[data-reset]'), function (b) { b.onclick = function () { F = {}; BU = false; OPEN = ''; changed(); }; });
+$('open').onclick = function () { drawer(true); };
+$('veil').onclick = $('show').onclick = function () { drawer(false); };
+$('tolist').onclick = function () { listAll(); };
+document.addEventListener('pointerdown', function (e) { if (OPEN && !e.target.closest('.fac,#go')) openMenu(''); }, true);
+addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  var b = OPEN && $(OPEN === 'go' ? 'gob' : 'b-' + OPEN); if (b) { openMenu(''); b.focus(); } else if ($('filters').classList.contains('on')) { drawer(false); $('open').focus(); }
+});
+matchMedia('(min-width:1000px)').addEventListener('change', function () { drawer(false); openMenu(''); });
+function headH() { document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px'); }
+headH(); if (window.ResizeObserver) new ResizeObserver(function () { headH(); render(); }).observe(document.querySelector('header'));
+
+/* ---------- go to a region ---------- */
+var GROUPS = {};
+function regions(pool) {
+  GROUPS = {};
+  pool.forEach(function (w) { if (w.xy) (GROUPS[w.group] = GROUPS[w.group] || { c: w.colour, w: [] }).w.push(w); });
+  var order = ['Bordeaux', 'Bourgogne', 'Rhône', 'Languedoc', 'Sud-Ouest', 'Autres régions de France', 'Italie'];
+  var keys = Object.keys(GROUPS).sort(function (a, b) { var ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
+  function item(k, t, c, n) { return '<button class="opt' + (n === 0 ? ' nil' : '') + '" data-go="' + esc(k) + '"><i class="dot" style="' + (c ? 'background:' + c : 'border:1.5px solid #8b8286') + '"></i><span>' + esc(t) + '</span><small>' + n + '</small></button>'; }
+  var off = OFF.filter(shown);
+  $('gom').innerHTML = item('*', 'Toute la France', '', passing(WINES).filter(function (w) { return !w.c || w.c === 'France'; }).length) +
+    keys.map(function (k) { return item(k, rname(k), GROUPS[k].c, passing(GROUPS[k].w).length); }).join('') +
+    (off.length ? item('+', 'Ailleurs dans le monde', ETR, passing(off).length) : '');
+}
+$('gob').onclick = function () { openMenu(OPEN === 'go' ? '' : 'go'); };
+$('gom').onclick = function (e) {
+  var b = e.target.closest('[data-go]'); if (!b) return; var k = b.dataset.go; openMenu('');
+  if (k === '*') return zoomTo(FRANCE, .04);
+  if (k === '+') { LISTED = false; return showList(OFF.filter(shown), 'Ailleurs dans le monde'); }
+  var hit = passing(GROUPS[k].w), ws = hit.length ? hit : GROUPS[k].w; zoomLevel(bbox(ws), ws.length > 3 ? 2 : 3);
+};
+['pointerdown', 'click', 'dblclick', 'wheel'].forEach(function (t) { $('go').addEventListener(t, function (e) { e.stopPropagation(); }); });
 function bbox(ws) {
   var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   ws.forEach(function (w) { x0 = Math.min(x0, w.xy[0]); y0 = Math.min(y0, w.xy[1]); x1 = Math.max(x1, w.xy[0]); y1 = Math.max(y1, w.xy[1]); });
@@ -410,14 +525,14 @@ function render() {
   var html = '';
   function inView(p) { return p[0] > -80 && p[1] > -40 && p[0] < z.w + 80 && p[1] < z.h + 40; }
   var hasClu = {};
-  if (s < L2) WINES.filter(pass).forEach(function (w) { hasClu[w.clu] = 1; });
+  if (s < L2) passing(WINES).forEach(function (w) { hasClu[w.clu] = 1; });
   if (s < L2 * 1.6) GEO.regions.forEach(function (r) {
     var p = scr(r.c); if (!inView(p) || hasClu[r.n]) return;
     html += '<div class="lab" style="left:' + p[0] + 'px;top:' + (p[1] - 18) + 'px;color:' + mix(REGCOL(r.n), -.0) + ';font-size:' + (COL[r.n] ? 15 : 13) + 'px">' + esc(r.n === 'Rhône' ? 'Vallée du Rhône' : r.n) + '</div>';
   });
   var subHas = {};
   if (s >= L2 && s < L3) {
-    WINES.filter(pass).forEach(function (w) { if (w.sub) subHas[w.sub.key] = 1; });
+    passing(WINES).forEach(function (w) { if (w.sub) subHas[w.sub.key] = 1; });
     GEO.subs.forEach(function (d) {
       if (subHas[d.r + '|' + d.n]) return; var p = scr(d.c); if (!inView(p)) return;
       html += '<div class="lab app" style="left:' + p[0] + 'px;top:' + p[1] + 'px;color:#5d6168">' + esc(d.n) + '</div>';
@@ -439,7 +554,7 @@ function render() {
   });
   labelsEl.innerHTML = html;
   // pins or clusters
-  var show = WINES.filter(pass), out = '', B = [];
+  var show = passing(WINES), out = '', B = [];
   if (s < L2) {
     var groups = {}, small = z.w < 560;
     show.forEach(function (w) { (groups[w.clu] = groups[w.clu] || []).push(w); });
@@ -485,10 +600,10 @@ function render() {
 }
 pinsEl.addEventListener('click', function (e) {
   var t = e.target.closest('.pin,.clu'); if (!t) return;
-  if (t.dataset.g) { var ws = WINES.filter(pass).filter(function (w) { return w.clu === t.dataset.g; });
+  if (t.dataset.g) { var ws = passing(WINES).filter(function (w) { return w.clu === t.dataset.g; });
     showPlace([ws[0] && ws[0].c !== 'France' ? ws[0].c : rname(t.dataset.g)], ws[0] ? ws[0].colour : BLUE);
     var hasSub = ws.some(function (w) { return w.sub; }); zoomLevel(bbox(ws), hasSub && ws.length > 3 ? 2 : 3); return; }
-  if (t.dataset.k) { var wk = WINES.filter(pass).filter(function (w) { return w.sub && w.sub.key === t.dataset.k; });
+  if (t.dataset.k) { var wk = passing(WINES).filter(function (w) { return w.sub && w.sub.key === t.dataset.k; });
     if (wk[0]) showPlace([wk[0].c !== 'France' ? wk[0].c : rname(wk[0].r), wk[0].sub.n.replace(/^.*, autres$/, 'autres')], wk[0].colour); zoomLevel(bbox(wk), 3); return; }
   var w = find(t.dataset.l); if (w) select(w, false);
 });
@@ -510,7 +625,8 @@ function whereHtml(w) {
   return '<a class="where" href="../plan/#vin=' + encodeURIComponent(w.l) + '&de=carte">' + CavePlace.mini(p.z) + t + '<u>Voir l\u2019emplacement sur le plan</u></a>';
 }
 function select(w, fly) {
-  if (!inCave(w) && FILTER !== 'bu') { FILTER = 'bu'; buildChips(); spread(); }
+  LISTED = false;
+  if (!inCave(w) && !BU) { BU = true; drawFilters(); spread(); }
   SEL = w; var c = w.colour, left = inCave(w);
   var name = w.n + (w.p && w.p.indexOf(w.n) < 0 ? ' – ' + w.p : '');
   var stTxt = w.st === 'ask' ? "Demander avant d'ouvrir" : w.stt;
@@ -520,11 +636,11 @@ function select(w, fly) {
     '<div class="vint">' + esc(w.v || 'Millésime inconnu') + '</div><h2>' + esc(name) + '</h2><div class="app">' + esc(w.a) + '</div></div>' +
     '<div class="cb">' + (!left ? '<div class="st"><div><b>Plus en cave</b><span>Toutes les bouteilles de ce vin ont été ouvertes.</span></div></div>' : '<div class="st' + (w.st === 'ask' ? ' ask' : '') + '">' + (ICON[w.st] || ICON.ready) + '<div><b>' + esc(stTxt) + '</b><span>' + esc(w.st === 'ask' ? 'Bouteille de grande valeur. Demander à ' + CavePlace.owner(w) + '.' : w.ab) + '</span></div></div>') +
     (w.et ? '<div style="font-size:19px;margin:-2px 0 14px">' + CavePlace.stars(w) + '</div>' : '') +
-    (FILTER === 'bu' ? tried(w) : '') + (left ? whereHtml(w) : '') +
+    (BU ? tried(w) : '') + (left ? whereHtml(w) : '') +
     dl([['Type', w.col], ['Cépages', w.cep], ['Catégorie', w.cat], ['Servir à', w.srv], ['Avec', w.acc], ['Format', w.f !== '75 cl' ? w.f : ''], ['En cave', !left ? 'Aucune' : w.ids.length + ' bouteille' + (w.ids.length > 1 ? 's' : '') + ' (N° ' + w.ids.join(', ') + ')'], ['Propriétaire', WINES.concat(OFF).some(function (q) { return CavePlace.owner(q) !== CavePlace.OWNERS[0]; }) ? CavePlace.owner(w) : '']]) +
     '<h3>Dégustation</h3>' + dl([['Robe', w.robe], ['Nez', w.nez], ['Bouche', w.bou]]) +
     (w.anec ? '<h3>Le saviez-vous ?</h3><p style="margin:0">' + esc(w.anec) + '</p>' : '') +
-    (FILTER === 'bu' ? '' : tried(w) || '<div class="note">Note de la dernière personne qui a ouvert ce vin : ' + esc(w.note || 'aucune pour l\'instant.') + '</div>') +
+    (BU ? '' : tried(w) || '<div class="note">Note de la dernière personne qui a ouvert ce vin : ' + esc(w.note || 'aucune pour l\'instant.') + '</div>') +
     '<a class="btn" style="background:' + c + (DARK[c] ? ';color:#1b1d21' : '') + '" href="' + BOTTLE + (w.ids[0] || w.bu[0].id) + '">Fiche de la bouteille N° ' + esc(w.ids[0] || w.bu[0].id) + '</a>' +
     '<div class="small">' + (left ? 'Sur la fiche, le bouton « J\'ai ouvert cette bouteille » prévient la cave. ' : '') + esc(where) + ' Dégustation : style typique de l\'appellation, pas une dégustation de cette bouteille.</div></div>';
   card.hidden = false; card.scrollTop = 0;
@@ -538,12 +654,13 @@ function select(w, fly) {
   } else render();
 }
 function tried(w) { return w.bu.length ? '<h3>Déjà ouvert</h3><div style="font-size:15px;margin-bottom:14px">' + CavePlace.opened(w, FORM) + '</div>' : ''; }
-function closeCard() { card.hidden = true; SEL = null; history.replaceState(null, '', location.pathname + location.search); render(); }
+function closeCard() { LISTED = false; card.hidden = true; SEL = null; history.replaceState(null, '', location.pathname + location.search); render(); }
+function listAll() { LISTED = true; showList(passing(every()), BU ? 'Déjà ouverts' : FACETS.some(function (f) { return (F[f.k] || []).length; }) ? 'Vins choisis' : 'Tous les vins'); }
 function showList(ws, title) {
   SEL = null;
   ws = ws.slice().sort(function (a, b) { return a.group.localeCompare(b.group) || a.n.localeCompare(b.n); });
-  card.innerHTML = '<div class="ch" style="background:#1b1d21"><button class="x" aria-label="Fermer">×</button><h2>' + esc(title) + '</h2><div class="app">' + ws.length + ' vins</div></div><div class="cb">' +
-    ws.map(function (w) { return '<div class="li" data-l="' + w.l + '"><span class="dot" style="background:' + w.colour + '"></span><div><b>' + esc(w.n) + '</b> ' + esc(w.v) + '<small>' + esc(w.a) + (FILTER === 'bu' ? ' · ouverte le ' + esc(w.bu[0].d) + (inCave(w) ? '' : ' · plus en cave') : w.st === 'ask' ? ' · demander avant d\'ouvrir' : '') + '</small>' + (w.et ? '<small>' + CavePlace.stars(w) + '</small>' : '') + '</div></div>'; }).join('') + '</div>';
+  card.innerHTML = '<div class="ch" style="background:#1b1d21"><button class="x" aria-label="Fermer">×</button><h2>' + esc(title) + '</h2><div class="app">' + plural(ws.length, 'vin') + '</div></div><div class="cb">' +
+    ws.map(function (w) { return '<div class="li" data-l="' + w.l + '"><span class="dot" style="background:' + w.colour + '"></span><div><b>' + esc(w.n) + '</b> ' + esc(w.v) + '<small>' + esc(w.a) + (BU ? ' · ouverte le ' + esc(w.bu[0].d) + (inCave(w) ? '' : ' · plus en cave') : w.st === 'ask' ? ' · demander avant d\'ouvrir' : '') + '</small>' + (w.et ? '<small>' + CavePlace.stars(w) + '</small>' : '') + '</div></div>'; }).join('') + '</div>';
   card.hidden = false; card.scrollTop = 0;
   card.querySelector('.x').onclick = closeCard;
   [].forEach.call(card.querySelectorAll('.li'), function (n) { n.onclick = function () { select(find(n.dataset.l), true); }; });
