@@ -92,7 +92,7 @@ h3{font-size:16px;margin:18px 0 8px}
 <aside id="card" hidden></aside>
 <script src="geo.js?v=7"></script>
 <script src="locate.js?v=6"></script>
-<script src="../plan/place.js?v=8"></script>
+<script src="../plan/place.js?v=9"></script>
 <script>
 (function () {
 'use strict';
@@ -276,7 +276,10 @@ mapEl.addEventListener('click', function (e) {
 var WINES = [], OFF = [], FILTER = 'all', SEL = null;
 var locate = CaveLocate.make(GEO);
 var FILTERS = [['all', 'Tous les vins'], ['day', 'Pour tous les jours'], ['occ', 'Pour une occasion'], ['old', 'À boire en premier']];
+var TINT = '', OWN = '';
+function tintOf(w) { var c = w.col || ''; return /pétillant|mousseux|champagne/i.test(c) ? 'Bulles' : /liqueur|liquoreux|doux|muté/i.test(c) ? 'Doux' : /ros/i.test(c) ? 'Rosé' : /blanc/i.test(c) ? 'Blanc' : 'Rouge'; }
 function pass(w) {
+  if (TINT && tintOf(w) !== TINT || OWN && CavePlace.owner(w) !== OWN) return false;
   if (FILTER === 'day') return /^quotidien/i.test(w.cat || '') && w.st !== 'ask';
   if (FILTER === 'occ') return /^occasion/i.test(w.cat || '') && w.st !== 'ask';
   if (FILTER === 'old') return w.st === 'old';
@@ -354,9 +357,18 @@ function buildChips() {
   chip(zones, 'Liste des vins', null, function () { showList(WINES.concat(OFF).filter(pass), 'Tous les vins'); });
   var f = document.getElementById('filters'); f.innerHTML = '';
   FILTERS.forEach(function (x) {
-    var c = chip(f, x[1], null, function () { FILTER = x[0]; [].forEach.call(f.children, function (n) { n.classList.remove('on'); }); c.classList.add('on'); render(); });
+    var c = chip(f, x[1], null, function () { FILTER = x[0]; [].forEach.call(f.querySelectorAll('button'), function (n) { n.classList.remove('on'); }); c.classList.add('on'); render(); });
     if (x[0] === FILTER) c.classList.add('on');
   });
+  var every = WINES.concat(OFF);
+  function pickOne(label, vals, get, set, now) { // a list of values, as a chip
+    vals = vals.filter(function (v) { return every.some(function (w) { return get(w) === v; }); }); if (vals.length < 2) return;
+    var s = document.createElement('select'); s.className = 'chip' + (now ? ' on' : ''); s.setAttribute('aria-label', label);
+    s.innerHTML = '<option value="">' + label + '</option>' + vals.map(function (v) { return '<option' + (v === now ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('');
+    s.onchange = function () { set(s.value); s.classList.toggle('on', !!s.value); render(); }; f.appendChild(s);
+  }
+  pickOne('Toutes les couleurs', ['Rouge', 'Blanc', 'Rosé', 'Bulles', 'Doux'], tintOf, function (v) { TINT = v; }, TINT);
+  pickOne('Tous les propriétaires', CavePlace.OWNERS, CavePlace.owner, function (v) { OWN = v; }, OWN);
 }
 function chip(parent, text, colour, fn) {
   var b = document.createElement('button'); b.className = 'chip';
@@ -497,9 +509,9 @@ function select(w, fly) {
   card.innerHTML = '<div class="ch' + (DARK[c] ? ' dk' : '') + '" style="background:' + c + '"><button class="x" aria-label="Fermer">×</button>' +
     '<div class="reg">' + esc(w.r + (w.c && w.c !== 'France' ? ' · ' + w.c : '')) + '</div>' +
     '<div class="vint">' + esc(w.v || 'Millésime inconnu') + '</div><h2>' + esc(name) + '</h2><div class="app">' + esc(w.a) + '</div></div>' +
-    '<div class="cb"><div class="st' + (w.st === 'ask' ? ' ask' : '') + '">' + (ICON[w.st] || ICON.ready) + '<div><b>' + esc(stTxt) + '</b><span>' + esc(w.st === 'ask' ? 'Bouteille de grande valeur. Demander au propriétaire.' : w.ab) + '</span></div></div>' +
+    '<div class="cb"><div class="st' + (w.st === 'ask' ? ' ask' : '') + '">' + (ICON[w.st] || ICON.ready) + '<div><b>' + esc(stTxt) + '</b><span>' + esc(w.st === 'ask' ? 'Bouteille de grande valeur. Demander à ' + CavePlace.owner(w) + '.' : w.ab) + '</span></div></div>' +
     whereHtml(w) +
-    dl([['Type', w.col], ['Cépages', w.cep], ['Catégorie', w.cat], ['Servir à', w.srv], ['Avec', w.acc], ['Format', w.f !== '75 cl' ? w.f : ''], ['En cave', w.ids.length + ' bouteille' + (w.ids.length > 1 ? 's' : '') + ' (N° ' + w.ids.join(', ') + ')']]) +
+    dl([['Type', w.col], ['Cépages', w.cep], ['Catégorie', w.cat], ['Servir à', w.srv], ['Avec', w.acc], ['Format', w.f !== '75 cl' ? w.f : ''], ['En cave', w.ids.length + ' bouteille' + (w.ids.length > 1 ? 's' : '') + ' (N° ' + w.ids.join(', ') + ')'], ['Propriétaire', WINES.concat(OFF).some(function (q) { return CavePlace.owner(q) !== CavePlace.OWNERS[0]; }) ? CavePlace.owner(w) : '']]) +
     '<h3>Dégustation</h3>' + dl([['Robe', w.robe], ['Nez', w.nez], ['Bouche', w.bou]]) +
     (w.anec ? '<h3>Le saviez-vous ?</h3><p style="margin:0">' + esc(w.anec) + '</p>' : '') +
     '<div class="note">Note de la dernière personne qui a ouvert ce vin : ' + esc(w.note || 'aucune pour l\'instant.') + '</div>' +
