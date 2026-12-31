@@ -84,7 +84,7 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 50px}
     <div><h2>Les autres casiers</h2><p>Les blancs et les rosés d'Olivier sont en face du casier à rouges. Le petit casier aux trous ronds est celui des fils : chacun a ses colonnes.</p></div>
   </div>
 </main>
-<script src="place.js?v=9"></script>
+<script src="place.js?v=10"></script>
 <script>
 (function () {
 'use strict';
@@ -237,7 +237,7 @@ function reds() {
 /* ---------- one section and its wines ---------- */
 function z0(w) { return w.st === 'ask' && get(P.zone(w)).at; } // blocks have no height groups, so say it on the line
 function line(w) {
-  return '<a href="../liste/#vin=' + encodeURIComponent(w.l) + '"' + (target === w ? ' aria-current="true"' : '') + '><span>' + esc(w.n) + (/^\d{4}/.test(w.v) ? ' ' + esc(w.v.slice(0, 4)) : '') + (z0(w) ? ' <small>(demander d\u2019abord)</small>' : '') + '</span><span>' + (w.ids.length > 1 ? '× ' + w.ids.length : '') + '</span></a>';
+  return '<a href="../liste/#vin=' + encodeURIComponent(w.l) + '"' + (target === w ? ' aria-current="true"' : '') + '><span>' + esc(w.n) + (/^\d{4}/.test(w.v) ? ' ' + esc(w.v.slice(0, 4)) : '') + (z0(w) ? ' <small>(demander d\u2019abord)</small>' : '') + (w.et ? '<br><small>' + P.stars(w) + '</small>' : '') + '</span><span>' + (w.ids.length > 1 ? '× ' + w.ids.length : '') + '</span></a>';
 }
 function width(z) { // where the section starts and ends, counted from the left
   var a = 1; (z.rack ? z.rack.z : P.RACK).some(function (q) { if (q.k === (z.on || z.k)) return true; a += q.cols; });
