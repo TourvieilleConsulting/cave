@@ -114,5 +114,12 @@ var CavePlace = (function () {
     });
     return h + a + top + '</svg>';
   }
-  return { EMPTY: EMPTY, COLS: COLS, BULB: BULB, RACK: RACK, BLOCKS: BLOCKS, BOX: BOX, WHITES: WHITES, SONS: SONS, OWNERS: OWNERS, owner: owner, de: de, region: function (w) { return BY[region(w)]; }, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
+  /* Stars given by those who opened the wine (feed: et = average, etn = number of ratings). '' when nobody has rated it. */
+  function stars(w) {
+    if (!w.et) return '';
+    var t = String(w.et).replace('.', ',');
+    return '<span style="white-space:nowrap"><span role="img" aria-label="' + t + ' étoiles sur 5" style="position:relative;display:inline-block;color:#cfc8ca;letter-spacing:1px">' +
+      '<span style="position:absolute;left:0;top:0;overflow:hidden;color:#b87a00;width:' + (+w.et * 20) + '%">★★★★★</span>★★★★★</span> ' + t + ' (' + (+w.etn) + ' avis)</span>';
+  }
+  return { stars: stars, EMPTY: EMPTY, COLS: COLS, BULB: BULB, RACK: RACK, BLOCKS: BLOCKS, BOX: BOX, WHITES: WHITES, SONS: SONS, OWNERS: OWNERS, owner: owner, de: de, region: function (w) { return BY[region(w)]; }, LEVELS: LEVELS, zone: zone, place: place, mini: mini, showAsk: SHOW_ASK };
 })();

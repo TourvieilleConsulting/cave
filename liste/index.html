@@ -76,6 +76,7 @@ section>h2 small{font:15px Arial,Helvetica,sans-serif;color:#4c4448}
 .s{display:flex;align-items:center;gap:6px;margin-top:7px!important;color:var(--ink)!important}
 .s svg{width:17px;height:17px;flex:none}
 .card .ow{margin-top:3px}
+.card .et{margin-top:5px;font-size:15px}.line .et{display:block;font-size:14px;margin-top:2px}.info .et{margin:10px 0 0;font-size:20px}
 
 .rows{margin-top:10px}
 .line{display:grid;grid-template-columns:74px minmax(0,1.6fr) minmax(0,1fr) 150px 34px;gap:14px;align-items:center;width:100%;min-height:62px;padding:9px 0;border:0;border-top:1px solid rgba(28,23,25,.17);background:none;text-align:left;font-size:15px}
@@ -173,7 +174,7 @@ dt{color:var(--mute)}dd{margin:0}
   <div class="find"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>
     <input id="q" type="search" placeholder="Nom, cépage, plat, millésime…" aria-label="Rechercher un vin" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="qx" aria-label="Effacer la recherche" hidden>×</button></div>
   <label><span>Trier par</span><select id="sort" aria-label="Trier par">
-    <option value="reg">Région</option><option value="soon">À boire en premier</option><option value="old">Millésime, plus ancien</option><option value="new">Millésime, plus récent</option><option value="az">Nom, de A à Z</option><option value="prod">Producteur, de A à Z</option></select></label>
+    <option value="reg">Région</option><option value="soon">À boire en premier</option><option value="best">Mieux notés</option><option value="old">Millésime, plus ancien</option><option value="new">Millésime, plus récent</option><option value="az">Nom, de A à Z</option><option value="prod">Producteur, de A à Z</option></select></label>
   <div class="view" id="view" role="group" aria-label="Affichage"><button data-v="grid" aria-pressed="true" aria-label="Afficher les bouteilles" title="Bouteilles"><svg viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><path d="M5 2h3v5c0 2 2 2.5 2 5v8H3v-8c0-2.5 2-3 2-5zM14 2h3v5c0 2 2 2.5 2 5v8h-7v-8c0-2.5 2-3 2-5z"/></svg></button><button data-v="list" aria-pressed="false" aria-label="Afficher en lignes" title="Lignes"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 5h16M3 11h16M3 17h16"/></svg></button></div>
   <div id="chips"></div>
 </div>
@@ -189,7 +190,7 @@ dt{color:var(--mute)}dd{margin:0}
 <footer>Les notes de dégustation décrivent le style habituel de l'appellation et du millésime, pas une dégustation de la bouteille. La liste suit l'inventaire : une bouteille ouverte disparaît quelques minutes après avoir été signalée.</footer>
 <dialog id="dlg" aria-labelledby="dn"></dialog>
 
-<script src="../plan/place.js?v=9"></script>
+<script src="../plan/place.js?v=10"></script>
 <script>
 (function () {
 'use strict';
@@ -288,6 +289,7 @@ var FACETS = [
   { k: 'own', t: 'Propriétaire', get: function (w) { return [w.own]; }, order: CavePlace.OWNERS },
   { k: 'dish', t: 'Avec quel plat', get: function (w) { return w.dish; }, order: DISHES.map(function (d) { return d[0]; }) },
   { k: 'st', t: 'Quand la boire', get: function (w) { return [w.st]; }, order: ['ready', 'old', 'young', 'ask'], name: function (v) { return STATUS[v] || v; } },
+  { k: 'et', t: 'Étoiles', get: function (w) { return !w.et ? [] : ['4', '3', '1'].filter(function (n) { return w.et >= +n; }); }, order: ['4', '3', '1'], name: function (v) { return v === '1' ? 'Déjà noté' : v + ' étoiles et plus'; } },
   { k: 'grp', t: 'Région ou pays', get: function (w) { return [w.grp]; } },
   { k: 'dec', t: 'Millésime', get: function (w) { return [w.dec]; }, order: ['2020 et après', '2010 à 2019', '2000 à 2009', '1990 à 1999', 'Avant 1990', 'Sans millésime connu'] },
   { k: 'size', t: 'Format', get: function (w) { return [w.size]; }, order: ['Bouteille', 'Magnum', 'Demi et 50 cl'] },
@@ -311,6 +313,7 @@ function until(w) { var y = String(w.ab || '').match(/\d{4}/g); return y ? +y[y.
 var SORTS = {
   reg: function (a, b) { return a.rank - b.rank || cmp(a.grp, b.grp) || (a.st === 'ask') - (b.st === 'ask') || last(a, b) || cmp(a.a, b.a) || byName(a, b); },
   soon: function (a, b) { return URG[a.st] - URG[b.st] || until(a) - until(b) || last(a, b) || a.vin.y - b.vin.y || byName(a, b); },
+  best: function (a, b) { return (b.et || 0) - (a.et || 0) || (b.etn || 0) - (a.etn || 0) || byName(a, b); },
   old: function (a, b) { return last(a, b) || a.vin.y - b.vin.y || byName(a, b); },
   new: function (a, b) { return last(a, b) || b.vin.y - a.vin.y || byName(a, b); },
   az: byName,
@@ -324,11 +327,11 @@ function card(w, i) {
     (w.qty > 1 ? '<span class="n">× ' + w.qty + '</span>' : '') + '</span>' +
     '<h3>' + esc(w.n) + '</h3>' + (w.by ? '<p>' + esc(w.by) + '</p>' : '') + '<p>' + esc(w.a || w.origin) + '</p>' +
     [[w.vin.lab.length === 4 ? '' : w.vin.txt, w.cl !== 75 ? w.f : '', S.sort !== 'reg' || w.rank > 40 ? w.origin : ''].filter(Boolean).join(', ')].map(function (t) { return t ? '<p>' + esc(t) + '</p>' : ''; }).join('') +
-    '<p class="s">' + (ICON[w.st] || '') + esc(STATUS[w.st] || w.stt) + '</p>' + (w.own !== CavePlace.OWNERS[0] ? '<p class="ow">À ' + esc(w.own) + '</p>' : '') + '</button>';
+    '<p class="s">' + (ICON[w.st] || '') + esc(STATUS[w.st] || w.stt) + '</p>' + (w.et ? '<p class="et">' + CavePlace.stars(w) + '</p>' : '') + (w.own !== CavePlace.OWNERS[0] ? '<p class="ow">À ' + esc(w.own) + '</p>' : '') + '</button>';
 }
 function row(w, i) {
   return '<button class="line" data-i="' + i + '"><span class="y' + (w.vin.lab.length === 4 ? '' : ' t') + '">' + esc(w.vin.lab.length === 4 ? w.vin.lab : w.vin.txt) + '</span>' +
-    '<span><b>' + esc(w.n) + '</b><small>' + esc(w.by || w.a) + '</small></span>' +
+    '<span><b>' + esc(w.n) + '</b><small>' + esc(w.by || w.a) + '</small>' + (w.et ? '<small class="et">' + CavePlace.stars(w) + '</small>' : '') + '</span>' +
     '<span><i class="dot" style="background:' + w.col3 + '"></i> ' + esc(w.origin) + '<br><small>' + esc(w.type + (w.cl !== 75 ? ', ' + w.f : '')) + '</small></span>' +
     '<span class="s">' + (ICON[w.st] || '') + esc(STATUS[w.st] || w.stt) + (w.own !== CavePlace.OWNERS[0] ? '<br>À ' + esc(w.own) : '') + '</span><span class="q">× ' + w.qty + '</span></button>';
 }
@@ -397,14 +400,14 @@ function show(i) {
     '<button data-go="1" aria-label="Vin suivant"' + (i < VIEW.length - 1 ? '' : ' disabled style="opacity:.35"') + '><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7.5 3.5L14 10l-6.5 6.5"/></svg></button>' +
     '<button data-close aria-label="Fermer"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>' +
     '<div class="info"><div class="o"><i class="dot" style="background:' + w.col3 + '"></i>' + esc(w.origin) + '</div>' +
-    '<h2 id="dn">' + esc(w.n) + '</h2><p class="by">' + esc((w.by ? w.by + ', ' : '') + w.vin.txt.replace(/^(Non|Mill|Ann)/, function (m) { return w.by ? m.toLowerCase() : m; })) + '</p>' +
+    '<h2 id="dn">' + esc(w.n) + '</h2><p class="by">' + esc((w.by ? w.by + ', ' : '') + w.vin.txt.replace(/^(Non|Mill|Ann)/, function (m) { return w.by ? m.toLowerCase() : m; })) + '</p>' + (w.et ? '<p class="et">' + CavePlace.stars(w) + '</p>' : '') +
     '<div class="st' + (w.st === 'ask' ? ' ask' : '') + '">' + (ICON[w.st] || '') + '<div><b>' + esc(STATUS[w.st] || w.stt) + '</b>' + esc(why) + '</div></div>' +
     '<h3>Où la trouver dans la cave</h3>' + where(w) + '<div style="height:14px"></div>' +
     dl([['Avec', w.warn ? '' : w.acc], ['Servir à', w.srv], ['Appellation', w.a], ['Type', w.col], [usual ? 'Cépages habituels' : 'Cépages', cep], ['Format', w.f], ['En cave', plural(w.qty, 'bouteille')], ['Propriétaire', multi() ? w.own : '']]) +
     (w.robe || w.nez || w.bou ? '<h3>Dégustation</h3>' + dl([['Robe', w.robe], ['Nez', w.nez], ['Bouche', w.bou]]) : '') +
     (w.note ? '<h3>Avis du dernier qui l\u2019a ouvert</h3><p>' + esc(w.note) + '</p>' : '') +
     (w.anec ? '<h3>Le saviez-vous ?</h3><p>' + esc(w.anec) + '</p>' : '') +
-    '<h3>Le numéro de la bouteille</h3><p>' + (w.st === 'ask' ? 'Il est écrit sur l\u2019étiquette de col :' : 'Vérifiez ce numéro sur l\u2019étiquette de col. En l\u2019ouvrant, touchez-le ici pour la signaler et laisser un mot.') + '</p>' +
+    '<h3>Le numéro de la bouteille</h3><p>' + (w.st === 'ask' ? 'Il est écrit sur l\u2019étiquette de col :' : 'Vérifiez ce numéro sur l\u2019étiquette de col. En l\u2019ouvrant, touchez-le ici pour la signaler, donner des étoiles et laisser un mot.') + '</p>' +
     '<div class="ids">' + w.ids.map(function (n) { return '<a href="' + BOTTLE + encodeURIComponent(n) + '" target="_blank" rel="noopener">N° ' + esc(n) + '</a>'; }).join('') + '</div>' +
     '<a class="map" href="../carte/#vin=' + encodeURIComponent(w.l) + '">Voir ce vin sur la carte</a></div>';
   if (!d.open) d.showModal();

@@ -47,7 +47,7 @@ h1{margin:0;font-size:20px;color:var(--acc)}
 #card[hidden]{display:none}
 .ch{padding:18px 18px 16px;color:#fff;position:relative}
 .ch.dk{color:#1b1d21}
-.x{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.25);color:#fff;font:700 20px Arial;cursor:pointer}
+.x{position:absolute;z-index:1;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.25);color:#fff;font:700 20px Arial;cursor:pointer}
 .reg{font-size:13px;font-weight:600;opacity:.92}
 .vint{font:700 46px/1 Arial;margin:6px 0 4px}
 .ch h2{margin:0;font-size:21px;line-height:1.2;padding-right:30px}
@@ -92,7 +92,7 @@ h3{font-size:16px;margin:18px 0 8px}
 <aside id="card" hidden></aside>
 <script src="geo.js?v=7"></script>
 <script src="locate.js?v=6"></script>
-<script src="../plan/place.js?v=9"></script>
+<script src="../plan/place.js?v=10"></script>
 <script>
 (function () {
 'use strict';
@@ -275,7 +275,7 @@ mapEl.addEventListener('click', function (e) {
 /* ---------- data ---------- */
 var WINES = [], OFF = [], FILTER = 'all', SEL = null;
 var locate = CaveLocate.make(GEO);
-var FILTERS = [['all', 'Tous les vins'], ['day', 'Pour tous les jours'], ['occ', 'Pour une occasion'], ['old', 'À boire en premier']];
+var FILTERS = [['all', 'Tous les vins'], ['day', 'Pour tous les jours'], ['occ', 'Pour une occasion'], ['old', 'À boire en premier'], ['et', '4 étoiles et plus']];
 var TINT = '', OWN = '';
 function tintOf(w) { var c = w.col || ''; return /pétillant|mousseux|champagne/i.test(c) ? 'Bulles' : /liqueur|liquoreux|doux|muté/i.test(c) ? 'Doux' : /ros/i.test(c) ? 'Rosé' : /blanc/i.test(c) ? 'Blanc' : 'Rouge'; }
 function pass(w) {
@@ -283,6 +283,7 @@ function pass(w) {
   if (FILTER === 'day') return /^quotidien/i.test(w.cat || '') && w.st !== 'ask';
   if (FILTER === 'occ') return /^occasion/i.test(w.cat || '') && w.st !== 'ask';
   if (FILTER === 'old') return w.st === 'old';
+  if (FILTER === 'et') return w.et >= 4;
   return true;
 }
 window.CAVE_CB = function (data) {
@@ -357,6 +358,7 @@ function buildChips() {
   chip(zones, 'Liste des vins', null, function () { showList(WINES.concat(OFF).filter(pass), 'Tous les vins'); });
   var f = document.getElementById('filters'); f.innerHTML = '';
   FILTERS.forEach(function (x) {
+    if (x[0] === 'et' && !WINES.concat(OFF).some(function (w) { return w.et >= 4; })) return; // nothing rated yet
     var c = chip(f, x[1], null, function () { FILTER = x[0]; [].forEach.call(f.querySelectorAll('button'), function (n) { n.classList.remove('on'); }); c.classList.add('on'); render(); });
     if (x[0] === FILTER) c.classList.add('on');
   });
@@ -510,6 +512,7 @@ function select(w, fly) {
     '<div class="reg">' + esc(w.r + (w.c && w.c !== 'France' ? ' · ' + w.c : '')) + '</div>' +
     '<div class="vint">' + esc(w.v || 'Millésime inconnu') + '</div><h2>' + esc(name) + '</h2><div class="app">' + esc(w.a) + '</div></div>' +
     '<div class="cb"><div class="st' + (w.st === 'ask' ? ' ask' : '') + '">' + (ICON[w.st] || ICON.ready) + '<div><b>' + esc(stTxt) + '</b><span>' + esc(w.st === 'ask' ? 'Bouteille de grande valeur. Demander à ' + CavePlace.owner(w) + '.' : w.ab) + '</span></div></div>' +
+    (w.et ? '<div style="font-size:19px;margin:-2px 0 14px">' + CavePlace.stars(w) + '</div>' : '') +
     whereHtml(w) +
     dl([['Type', w.col], ['Cépages', w.cep], ['Catégorie', w.cat], ['Servir à', w.srv], ['Avec', w.acc], ['Format', w.f !== '75 cl' ? w.f : ''], ['En cave', w.ids.length + ' bouteille' + (w.ids.length > 1 ? 's' : '') + ' (N° ' + w.ids.join(', ') + ')'], ['Propriétaire', WINES.concat(OFF).some(function (q) { return CavePlace.owner(q) !== CavePlace.OWNERS[0]; }) ? CavePlace.owner(w) : '']]) +
     '<h3>Dégustation</h3>' + dl([['Robe', w.robe], ['Nez', w.nez], ['Bouche', w.bou]]) +
@@ -532,7 +535,7 @@ function showList(ws, title) {
   SEL = null;
   ws = ws.slice().sort(function (a, b) { return a.group.localeCompare(b.group) || a.n.localeCompare(b.n); });
   card.innerHTML = '<div class="ch" style="background:#1b1d21"><button class="x" aria-label="Fermer">×</button><h2>' + esc(title) + '</h2><div class="app">' + ws.length + ' vins</div></div><div class="cb">' +
-    ws.map(function (w) { return '<div class="li" data-l="' + w.l + '"><span class="dot" style="background:' + w.colour + '"></span><div><b>' + esc(w.n) + '</b> ' + esc(w.v) + '<small>' + esc(w.a) + (w.st === 'ask' ? ' · demander avant d\'ouvrir' : '') + '</small></div></div>'; }).join('') + '</div>';
+    ws.map(function (w) { return '<div class="li" data-l="' + w.l + '"><span class="dot" style="background:' + w.colour + '"></span><div><b>' + esc(w.n) + '</b> ' + esc(w.v) + '<small>' + esc(w.a) + (w.st === 'ask' ? ' · demander avant d\'ouvrir' : '') + '</small>' + (w.et ? '<small>' + CavePlace.stars(w) + '</small>' : '') + '</div></div>'; }).join('') + '</div>';
   card.hidden = false; card.scrollTop = 0;
   card.querySelector('.x').onclick = closeCard;
   [].forEach.call(card.querySelectorAll('.li'), function (n) { n.onclick = function () { select(find(n.dataset.l), true); }; });
