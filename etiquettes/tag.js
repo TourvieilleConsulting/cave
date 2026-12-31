@@ -1,5 +1,5 @@
 /* Draws the neck tags (68 x 48 mm, front and back) and puts them on A4 sheets, 18 per sheet, as a PDF.
-   Same layout as the tags printed since 21/12/2026. The back page is mirrored for "flip on the long edge". */
+   Same layout as the tags printed since 21/12/2026 (Italy green since 31/12/2026, violet before). The back page is mirrored for "flip on the long edge". */
 var CaveTag = (function () {
   'use strict';
   var DPI = 400, MM = DPI / 25.4, TW = 68, TH = 48, COLS = 3, ROWS = 6;
@@ -7,7 +7,7 @@ var CaveTag = (function () {
   var URL_ = 'https://tourvieilleconsulting.github.io/cave/?';
   var FONT = 'Arial, "Liberation Sans", Helvetica, sans-serif';
   var COL = { 'Bordeaux': '#8c2341', 'Bourgogne': '#d0607a', 'Rhône': '#d9822b', 'Languedoc': '#c9a227', 'Sud-Ouest': '#2a8f7f' };
-  var OTHER = '#2E5AAC', ABROAD = '#7a5aa8';
+  var OTHER = '#2E5AAC', ITALY = '#6aa84f', ABROAD = '#7a5aa8';
   function P(mm) { return Math.round(mm * MM); }
 
   /* ---------- what is written on the tag ---------- */
@@ -37,7 +37,7 @@ var CaveTag = (function () {
     '116': ['Pinot noir de la mine de sel', 'Bex · Chablais AOC']
   };
   function label(w) {
-    var col = w.c && w.c !== 'France' ? ABROAD : COL[w.r] || OTHER, o = OVR[w.l];
+    var col = w.c === 'Italie' ? ITALY : w.c && w.c !== 'France' ? ABROAD : COL[w.r] || OTHER, o = OVR[w.l];
     if (o) return { name: o[0], sub: o[1], col: col };
     var cuv = String(w.n || '').trim(), app = String(w.a || '').trim(), prod = String(w.p || '').replace(/\s*\(.*?\)/g, '').trim();
     var has = function (a, b) { return a.toLowerCase().indexOf(b.toLowerCase()) >= 0; };
