@@ -191,7 +191,7 @@ dt{color:var(--mute)}dd{margin:0}
 <footer>Les notes de dégustation décrivent le style habituel de l'appellation et du millésime, pas une dégustation de la bouteille. La liste suit l'inventaire : une bouteille ouverte disparaît quelques minutes après avoir été signalée.</footer>
 <dialog id="dlg" aria-labelledby="dn"></dialog>
 
-<script src="../plan/place.js?v=11"></script>
+<script src="../plan/place.js?v=12"></script>
 <script>
 (function () {
 'use strict';
@@ -213,18 +213,7 @@ var ICON = {
 };
 var STATUS = { ready: 'Prête à boire', old: 'À boire en premier', young: 'À attendre', ask: "Demander d'abord", bu: 'Plus en cave' };
 
-var DISHES = [
-  ['Grillades', /grill|barbecue|burger|entrecôte|bistecca/i],
-  ['Viandes rouges et plats mijotés', /bœuf|boeuf|viandes? rouges?|viandes rôties|entrecôte|bistecca|brasato|daube|goulasch|ragoût|repas du quotidien/i],
-  ['Agneau', /agneau|gigot|tajine/i],
-  ['Gibier', /gibier|sanglier/i],
-  ['Volaille, canard, veau, porc', /volaille|poulet|canard|magret|cassoulet|veau|porc|viandes blanches/i],
-  ['Poisson et fruits de mer', /poisson|fruits de mer|crustacé|huître|saumon|coquillage/i],
-  ['Pâtes, pizza, risotto', /pâtes|pizza|risotto/i],
-  ['Charcuterie et apéritif', /charcuterie|salumi|apéritif|rillettes|tapenade/i],
-  ['Fromage, fondue, raclette', /fromage|fondue|raclette|pecorino/i],
-  ['Foie gras et desserts', /foie gras|dessert|chocolat|tarte|gâteau|fruits secs|kir/i]
-];
+var DISHES = CavePlace.DISHES; // shared with the map, in plan/place.js
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function plain(s) { return String(s || '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -253,13 +242,13 @@ function prep(w) {
   if (!o.qty) { o.st = 'bu'; o.ab = ''; }
   var c = w.col || '';
   o.own = CavePlace.owner(w);
-  o.type = /pétillant|mousseux|champagne/i.test(c) ? 'Bulles' : /liqueur$/i.test(c) ? 'Liqueur' : /liquoreux|doux|muté/i.test(c) ? 'Doux et liquoreux' : /ros/i.test(c) ? 'Rosé' : /blanc/i.test(c) ? 'Blanc' : 'Rouge';
+  o.type = CavePlace.type(w);
   o.glass = /blanc liquoreux|blanc doux|doux muté/i.test(c) ? 'gS' : /blanc|ros/i.test(c) ? 'gW' : 'gR';
   o.cl = parseFloat(String(w.f).replace(',', '.')) || 75;
   o.size = o.cl > 100 ? 'Magnum' : o.cl < 70 ? 'Demi et 50 cl' : 'Bouteille';
   o.occ = w.st === 'ask' ? 'ask' : /^occasion/i.test(w.cat || '') ? 'occ' : 'day';
   o.warn = /ne pas ouvrir/i.test(w.acc || '');
-  o.dish = o.warn ? [] : DISHES.filter(function (d) { return d[1].test(w.acc || ''); }).map(function (d) { return d[0]; });
+  o.dish = CavePlace.dishes(w);
   o.dec = !o.vin.y ? 'Sans millésime connu' : o.vin.y >= 2020 ? '2020 et après' : o.vin.y >= 2010 ? '2010 à 2019' : o.vin.y >= 2000 ? '2000 à 2009' : o.vin.y >= 1990 ? '1990 à 1999' : 'Avant 1990';
   o.by = w.p && !/^non indiqué|^inconnu/i.test(w.p) && plain(w.p) !== plain(w.n) ? w.p : '';
   o.shape = o.grp === 'Alsace' ? 'flu' : /^(Bourgogne|Rhône|Beaujolais|Savoie|Suisse|Loire)$/.test(o.grp) || /Piémont|Aoste/.test(reg) ? 'bgn' : 'bdx';
@@ -291,7 +280,7 @@ function pool() { return past() ? BU : ALL; }
 function num(w) { return past() ? w.bu.length : w.qty; }
 var S = { occ: '', q: '', sort: 'reg', view: 'grid', f: {} };
 var FACETS = [
-  { k: 'type', t: 'Couleur', get: function (w) { return [w.type]; }, order: ['Rouge', 'Blanc', 'Rosé', 'Bulles', 'Doux et liquoreux', 'Liqueur'] },
+  { k: 'type', t: 'Couleur', get: function (w) { return [w.type]; }, order: CavePlace.TYPES },
   { k: 'own', t: 'Propriétaire', get: function (w) { return [w.own]; }, order: CavePlace.OWNERS },
   { k: 'dish', t: 'Avec quel plat', get: function (w) { return w.dish; }, order: DISHES.map(function (d) { return d[0]; }) },
   { k: 'st', t: 'Quand la boire', get: function (w) { return [w.st]; }, order: ['ready', 'old', 'young', 'ask', 'bu'], name: function (v) { return STATUS[v] || v; } },
